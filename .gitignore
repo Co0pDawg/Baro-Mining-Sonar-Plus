@@ -1,0 +1,5 @@
+MiningSonarPlus/
+__pycache__/
+*.pyc
+MiningSonarPlusLook/
+.venv/
