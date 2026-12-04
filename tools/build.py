@@ -4,7 +4,7 @@ Barotrauma's <override> replaces a whole item, so each overridden item is copied
 current vanilla definition and only the changes in CHANGES are applied. Rerun after every
 game update so the overrides never go stale.
 
-Usage: python -I tools/build.py "<Barotrauma install dir>" [--out DIR] [--look]
+Usage: python -I tools/build.py "<Barotrauma install dir>" [--out DIR] [--look | --extras]
 """
 import argparse
 import os
@@ -351,12 +351,64 @@ def build(game_dir, out_dir, visuals=False):
     print(f"Wrote {len(idents)} items in {len(by_file)} files to {out_dir}")
 
 
+# The LuaCs extras package: hand-written files in extras/ (Lua, the Plant Scanner upgrade, English
+# texts), copied as they are. Only filelist.xml is a template, stamped with the game version.
+EXTRAS_NAME = "Mining Sonar Plus: LuaCs Extras"
+EXTRAS_DIR = os.path.join(REPO_DIR, "extras")
+GAMEVERSION_PLACEHOLDER = "@GAMEVERSION@"
+
+
+def extras_files(root=None):
+    """Return the paths of every file under root (default EXTRAS_DIR, extras/), relative to it, with
+    forward slashes."""
+    root = root or EXTRAS_DIR
+    files = []
+    for dirpath, _, names in os.walk(root):
+        for name in names:
+            files.append(os.path.relpath(os.path.join(dirpath, name), root).replace("\\", "/"))
+    return sorted(files)
+
+
+def build_extras(game_dir, out_dir):
+    """Copy extras/ as it is, with filelist.xml stamped with the game version. Same guards as build():
+    every input is read first, the output is swapped in whole, and unset filelist attributes such as
+    steamworkshopid are kept."""
+    check_out_dir(game_dir, out_dir)
+    files = extras_files()
+    if "filelist.xml" not in files:
+        raise SystemExit(f"Missing {os.path.join(EXTRAS_DIR, 'filelist.xml')}")
+    package = parse_xml(os.path.join(EXTRAS_DIR, "filelist.xml"))
+    if package.get("gameversion") != GAMEVERSION_PLACEHOLDER:
+        raise SystemExit(f"extras/filelist.xml has no gameversion=\"{GAMEVERSION_PLACEHOLDER}\" to stamp")
+    package.set("gameversion", game_version(game_dir))
+    package.attrib.update(kept_filelist_attributes(out_dir, package.attrib))
+
+    def write(staging):
+        for rel in files:
+            dst = os.path.join(staging, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if rel != "filelist.xml":
+                shutil.copyfile(os.path.join(EXTRAS_DIR, rel), dst)
+        ET.indent(package, space="  ")
+        ET.ElementTree(package).write(os.path.join(staging, "filelist.xml"), encoding="utf-8", xml_declaration=True)
+
+    write_package(out_dir, write)
+    print(f"Wrote {len(files)} extras files to {out_dir}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("game_dir", help="Barotrauma install directory")
-    parser.add_argument("--out", help="output directory (default ./MiningSonarPlus, or ./MiningSonarPlusLook)")
-    parser.add_argument("--look", action="store_true",
-                        help="build the O'Clock Look add-on (our overlay, blip and ping sounds)")
+    parser.add_argument("--out", help="output directory (default ./MiningSonarPlus, ./MiningSonarPlusLook "
+                                      "or ./MiningSonarPlusExtras)")
+    package = parser.add_mutually_exclusive_group()
+    package.add_argument("--look", action="store_true",
+                         help="build the O'Clock Look add-on (our overlay, blip and ping sounds)")
+    package.add_argument("--extras", action="store_true",
+                         help="build the LuaCs Extras package from extras/ (needs LuaCs in game)")
     args = parser.parse_args()
-    default_out = "MiningSonarPlusLook" if args.look else "MiningSonarPlus"
-    build(args.game_dir, args.out or os.path.join(REPO_DIR, default_out), args.look)
+    if args.extras:
+        build_extras(args.game_dir, args.out or os.path.join(REPO_DIR, "MiningSonarPlusExtras"))
+    else:
+        default_out = "MiningSonarPlusLook" if args.look else "MiningSonarPlus"
+        build(args.game_dir, args.out or os.path.join(REPO_DIR, default_out), args.look)

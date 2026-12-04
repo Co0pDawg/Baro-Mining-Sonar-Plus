@@ -16,6 +16,9 @@ comes from.
 `tools/blip.py`. The overlay numerals are set in Oswald Bold (Vernon Adams, SIL Open Font
 License), read from Barotrauma's own `Content/Fonts`; only the rendered image is included.
 
+The LuaCs Extras' Plant Scanner upgrade uses the game's own Mineral Scanner icon, referenced from
+Barotrauma's `Content/UI`; no image is included.
+
 ## Ideas
 
 Sonar range and mining-sonar ideas follow LeDoux's Super Mining Sonar; the o'clock overlay idea
