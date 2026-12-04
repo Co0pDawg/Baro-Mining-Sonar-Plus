@@ -1,0 +1,6 @@
+*.lua text eol=lf
+*.xml text eol=lf
+*.png binary
+*.py text eol=lf
+*.md text eol=lf
+*.ogg binary
