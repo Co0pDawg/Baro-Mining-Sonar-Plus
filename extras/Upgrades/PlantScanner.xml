@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UpgradeModules>
+  <!-- A flag with no component effect: the extras Lua draws plant markers on a sonar that has it.
+       Price pattern and sprite as vanilla's enablemineralscanner; buyable on every submarine class. -->
+  <UpgradeModule identifier="enableplantscanner" maxlevel="1" categories="monitors" increaseontooltip="100">
+    <Price baseprice="1500" increaselow="+0%" increasehigh="+200%"/>
+    <Sprite texture="Content/UI/CampaignUIAtlas2.png" sourcerect="896,896,128,128" origin="0.5,0.5"/>
+  </UpgradeModule>
+</UpgradeModules>

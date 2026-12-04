@@ -4,7 +4,7 @@ Barotrauma's <override> replaces a whole item, so each overridden item is copied
 current vanilla definition and only the changes in CHANGES are applied. Rerun after every
 game update so the overrides never go stale.
 
-Usage: python -I tools/build.py "<Barotrauma install dir>" [--out DIR] [--look]
+Usage: python -I tools/build.py "<Barotrauma install dir>" [--out DIR] [--look | --extras]
 """
 import argparse
 import os
@@ -228,13 +228,56 @@ def build(game_dir, out_dir, visuals=False):
     print(f"Wrote {len(idents)} items in {len(item_files)} files to {out_dir}")
 
 
+# The LuaCs extras package: hand-written files in extras/ (Lua, the Plant Scanner upgrade, English
+# texts), copied as they are. Only filelist.xml is a template, stamped with the game version.
+EXTRAS_NAME = "Mining Sonar Plus: LuaCs Extras"
+EXTRAS_DIR = os.path.join(REPO_DIR, "extras")
+GAMEVERSION_PLACEHOLDER = "@GAMEVERSION@"
+
+
+def extras_files():
+    """Return the paths of every file in extras/, relative to it, with forward slashes."""
+    files = []
+    for dirpath, _, names in os.walk(EXTRAS_DIR):
+        for name in names:
+            files.append(os.path.relpath(os.path.join(dirpath, name), EXTRAS_DIR).replace("\\", "/"))
+    return sorted(files)
+
+
+def build_extras(game_dir, out_dir):
+    files = extras_files()
+    if "filelist.xml" not in files:
+        raise SystemExit(f"Missing {os.path.join(EXTRAS_DIR, 'filelist.xml')}")
+    for rel in files:
+        src = os.path.join(EXTRAS_DIR, rel)
+        dst = os.path.join(out_dir, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if rel != "filelist.xml":
+            shutil.copyfile(src, dst)
+            continue
+        with open(src, encoding="utf-8", newline="") as f:
+            text = f.read()
+        if GAMEVERSION_PLACEHOLDER not in text:
+            raise SystemExit(f"extras/filelist.xml has no {GAMEVERSION_PLACEHOLDER} to stamp")
+        with open(dst, "w", encoding="utf-8", newline="") as f:
+            f.write(text.replace(GAMEVERSION_PLACEHOLDER, game_version(game_dir)))
+    print(f"Wrote {len(files)} extras files to {out_dir}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("game_dir", help="Barotrauma install directory")
-    parser.add_argument("--out", help="output directory (default ./MiningSonarPlus, or ./MiningSonarPlusLook)")
-    parser.add_argument("--look", action="store_true",
-                        help="build the O'Clock Look add-on (our overlay, blip and ping sounds)")
+    parser.add_argument("--out", help="output directory (default ./MiningSonarPlus, ./MiningSonarPlusLook "
+                                      "or ./MiningSonarPlusExtras)")
+    package = parser.add_mutually_exclusive_group()
+    package.add_argument("--look", action="store_true",
+                         help="build the O'Clock Look add-on (our overlay, blip and ping sounds)")
+    package.add_argument("--extras", action="store_true",
+                         help="build the LuaCs Extras package from extras/ (needs LuaCs in game)")
     args = parser.parse_args()
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    default_out = "MiningSonarPlusLook" if args.look else "MiningSonarPlus"
-    build(args.game_dir, args.out or os.path.join(here, default_out), args.look)
+    if args.extras:
+        build_extras(args.game_dir, args.out or os.path.join(here, "MiningSonarPlusExtras"))
+    else:
+        default_out = "MiningSonarPlusLook" if args.look else "MiningSonarPlus"
+        build(args.game_dir, args.out or os.path.join(here, default_out), args.look)
