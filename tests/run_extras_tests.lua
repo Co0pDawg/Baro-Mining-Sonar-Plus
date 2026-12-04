@@ -33,7 +33,8 @@ local function eq(name, got, want)
     check(name, got == want, "got " .. tostring(got) .. ", want " .. tostring(want))
 end
 
--- JSON stand-in: objects (sorted keys), arrays, numbers, strings and booleans --------------------------
+-- JSON stand-in: objects (sorted keys), arrays, numbers, strings and booleans. An empty table is
+-- written as {}, as MoonSharp's JsonTableConverter does; [] and {} both parse to an empty table. -----
 
 local function is_array(t)
     local n = 0
@@ -52,7 +53,7 @@ local function serialize(value)
             for _, v in ipairs(value) do parts[#parts + 1] = serialize(v) end
             return "[" .. table.concat(parts, ",") .. "]"
         end
-        if next(value) == nil then return "[]" end
+        if next(value) == nil then return "{}" end
         local keys = {}
         for k in pairs(value) do keys[#keys + 1] = k end
         table.sort(keys)
@@ -158,6 +159,10 @@ local function clr_array(colours)
         end,
         __newindex = function(_, i, c)
             if type(i) ~= "number" or store[i] == nil then error("index out of range: " .. tostring(i)) end
+            if world and world.fail_colour_write == i then -- one write throws, as a CLR exception would
+                world.fail_colour_write = nil
+                error("colour write failed at " .. i)
+            end
             store[i] = colour(c.R, c.G, c.B, c.A)
         end,
     })
@@ -274,7 +279,10 @@ local function new_sonar(opts)
                 if world.registered[BLIP_LIST] then return live_blips end
                 return copy_list(blips)
             end
-            if key == "disruptedDirections" and opts.disruption_unreadable then error("cannot convert ValueTuple") end
+            if key == "disruptedDirections" then
+                world.disruption_reads = world.disruption_reads + 1
+                if opts.disruption_unreadable then error("cannot convert ValueTuple") end
+            end
             return state[key]
         end,
         __newindex = function(_, key, value) check_access(key); state[key] = value end,
@@ -379,6 +387,8 @@ local function install_stubs(opts)
         gradient = gradient,
         items = opts.items or {},
         item_list_reads = 0,
+        disruption_reads = 0,
+        fail_colour_write = opts.fail_colour_write,
         sprites = {},
         missing_textures = opts.missing_textures or {},
     }
@@ -618,12 +628,8 @@ eq("defaults: biomeColours", written.biomeColours, true)
 eq("defaults: plantScanner", written.plantScanner, true)
 eq("defaults: oreEchoes", written.oreEchoes, true)
 eq("defaults: border", written.border, true)
-for biome, ramp in pairs(RAMPS) do
-    eq("defaults: ramp " .. biome, serialize(written.ramps[biome]), serialize(ramp))
-end
-local biome_count = 0
-for _ in pairs(written.ramps) do biome_count = biome_count + 1 end
-eq("defaults: six ramps", biome_count, 6)
+eq("defaults: no ramps written (only changed ramps are saved)", written.ramps, nil)
+eq("defaults: no ramps in memory", next(MiningSonarPlusExtras.Settings.ramps), nil)
 
 load_mod({ write_fails = true })
 eq("failed first write: one log line", count_prints("could not write " .. SETTINGS_PATH), 1)
@@ -635,18 +641,104 @@ load_mod({ files = { [SETTINGS_PATH] = custom } })
 eq("existing file: false kept", MiningSonarPlusExtras.Settings.biomeColours, false)
 eq("existing file: missing key filled", MiningSonarPlusExtras.Settings.plantScanner, true)
 eq("existing file: custom ramp kept", serialize(MiningSonarPlusExtras.Settings.ramps.endzone), "[[1,2,3],[4,5,6]]")
-eq("existing file: missing biome filled", serialize(MiningSonarPlusExtras.Settings.ramps.coldcaverns),
-    serialize(RAMPS.coldcaverns))
+eq("existing file: a missing biome is not added", MiningSonarPlusExtras.Settings.ramps.coldcaverns, nil)
 eq("existing file: not rewritten on load", #world.writes, 0)
+command("oreEchoes", "off")
+eq("existing file: a command saves", #world.writes, 1)
+eq("existing file: saved with the toggle and the custom ramp, nothing else",
+    world.files[SETTINGS_PATH], '{"biomeColours":false,"border":true,"oreEchoes":false,"plantScanner":true,'
+    .. '"ramps":{"endzone":[[1,2,3],[4,5,6]]}}')
+
+-- A file written before only changed ramps were saved held every default ramp: they are dropped, so the
+-- defaults apply (and can change).
+local old_ramps = {}
+for biome, ramp in pairs(RAMPS) do old_ramps[biome] = ramp end
+old_ramps.coldcaverns = { { 0, 60, 170 }, { 0, 150, 205 }, { 120, 220, 245 }, { 235, 250, 255, 255 } }
+old_ramps.endzone = { { 9, 9, 9 } }
+local old_file = serialize({ biomeColours = true, plantScanner = true, oreEchoes = true, border = true,
+    ramps = old_ramps })
+load_mod({ files = { [SETTINGS_PATH] = old_file }, level = new_level({ biome = "europanridge" }) })
+local kept = {}
+for biome in pairs(MiningSonarPlusExtras.Settings.ramps) do kept[#kept + 1] = biome end
+eq("old file: ramps equal to the default dropped, the changed one kept", table.concat(kept, ","), "endzone")
+eq("old file: rewritten once on load", #world.writes, 1)
+eq("old file: rewritten without the default ramps", world.files[SETTINGS_PATH],
+    '{"biomeColours":true,"border":true,"oreEchoes":true,"plantScanner":true,"ramps":{"endzone":[[9,9,9]]}}')
+eq("old file: the default ramp applies", ramp_text(BLIP_TYPE.Default), expected_ramp_text(RAMPS.europanridge))
+load_mod({ files = { [SETTINGS_PATH] = world.files[SETTINGS_PATH] } })
+eq("old file: the rewritten file is not rewritten again", #world.writes, 0)
+
+-- Ramp keys are case-insensitive.
+load_mod({ files = { [SETTINGS_PATH] = '{"ramps":{"ColdCaverns":[[1,2,3]]}}' }, level = new_level({ biome = "coldcaverns" }) })
+eq("mixed-case ramp key: not rewritten on load", #world.writes, 0)
+eq("mixed-case ramp key: applied", ramp_text(BLIP_TYPE.Default),
+    "0,0,0,0 1,2,3,255 " .. table.concat({ colour_text(VANILLA[0][3]), colour_text(VANILLA[0][4]),
+        colour_text(VANILLA[0][5]) }, " "))
+command("oreEchoes", "on")
+eq("mixed-case ramp key: saved lowercase", serialize(parse(world.files[SETTINGS_PATH]).ramps), '{"coldcaverns":[[1,2,3]]}')
+
+-- An old file holds every default ramp under its lowercase key; a player who typed a mixed-case key
+-- also has that spelling. The ramp that differs from the default is kept (on disk too), and every
+-- other spelling of the biome is dropped with a line.
+local collided = {}
+for biome, ramp in pairs(RAMPS) do collided[biome] = ramp end
+collided.ColdCaverns = { { 255, 0, 0 } }
+load_mod({ files = { [SETTINGS_PATH] = serialize({ ramps = collided }) }, level = new_level({ biome = "coldcaverns" }) })
+eq("spelling collision: the custom ramp is applied", ramp_text(BLIP_TYPE.Default), "0,0,0,0 255,0,0,255 "
+    .. table.concat({ colour_text(VANILLA[0][3]), colour_text(VANILLA[0][4]), colour_text(VANILLA[0][5]) }, " "))
+eq("spelling collision: rewritten once", #world.writes, 1)
+eq("spelling collision: the custom ramp kept on disk, lowercase", serialize(parse(world.files[SETTINGS_PATH]).ramps),
+    '{"coldcaverns":[[255,0,0]]}')
+eq("spelling collision: the dropped spelling logged",
+    count_prints('settings: ramps has "coldcaverns" and "ColdCaverns" for the biome coldcaverns; using "ColdCaverns".'), 1)
+eq("spelling collision: no other settings line", count_prints("settings:"), 1)
+
+-- Two spellings that both differ from the default: the one the player typed (not all lowercase) is
+-- kept, and of several such, the first in sort order; each other spelling is logged.
+load_mod({ files = { [SETTINGS_PATH] = '{"ramps":{"EndZone":[[4,5,6]],"endzone":[[7,8,9]],"ENDZONE":[[1,1,1]]}}' },
+    level = new_level({ biome = "endzone" }) })
+eq("two custom spellings: the typed one kept", serialize(MiningSonarPlusExtras.Settings.ramps.endzone), "[[1,1,1]]")
+eq("two custom spellings: applied", ramp_text(BLIP_TYPE.Default), "0,0,0,0 1,1,1,255 "
+    .. table.concat({ colour_text(VANILLA[0][3]), colour_text(VANILLA[0][4]), colour_text(VANILLA[0][5]) }, " "))
+eq("two custom spellings: each dropped one logged", count_prints('for the biome endzone; using "ENDZONE".'), 2)
+check("two custom spellings: names EndZone", count_prints('ramps has "EndZone" and "ENDZONE"') == 1)
+check("two custom spellings: names endzone", count_prints('ramps has "endzone" and "ENDZONE"') == 1)
+eq("two custom spellings: kept on disk", serialize(parse(world.files[SETTINGS_PATH]).ramps), '{"endzone":[[1,1,1]]}')
+
+-- Wrong-typed keys load with the defaults, one line per key.
+load_mod({ files = { [SETTINGS_PATH] = '{"ramps":5,"border":"yes"}' }, level = new_level({ biome = "endzone" }) })
+eq("wrong types: border default", MiningSonarPlusExtras.Settings.border, true)
+eq("wrong types: no ramps", next(MiningSonarPlusExtras.Settings.ramps), nil)
+eq("wrong types: default ramp applied", ramp_text(BLIP_TYPE.Default), expected_ramp_text(RAMPS.endzone))
+eq("wrong types: border reset logged", count_prints("settings: border is not true or false, using true."), 1)
+eq("wrong types: ramps reset logged", count_prints("settings: ramps is not an object"), 1)
+check("wrong types: loads its hooks", hook("think") ~= nil and world.commands.sonarextras ~= nil)
 
 load_mod({ files = { [SETTINGS_PATH] = "not json" } })
 eq("unreadable file: defaults used", MiningSonarPlusExtras.Settings.biomeColours, true)
 eq("unreadable file: one log line", count_prints("could not read " .. SETTINGS_PATH), 1)
+eq("unreadable file: the cause is logged", count_prints("(not valid JSON: "), 1)
 eq("unreadable file: left as it is", world.files[SETTINGS_PATH], "not json")
 command("oreEchoes", "off")
 eq("unreadable file: a command applies in memory", MiningSonarPlusExtras.Settings.oreEchoes, false)
 eq("unreadable file: a command does not write over it", world.files[SETTINGS_PATH], "not json")
 eq("unreadable file: says why it was not saved", count_prints("not saved"), 1)
+world.files[SETTINGS_PATH] = '{"plantScanner":false}'
+command("reload")
+command("border", "off")
+eq("fixed file after reload: a command saves", serialize(parse(world.files[SETTINGS_PATH])),
+    '{"biomeColours":true,"border":false,"oreEchoes":true,"plantScanner":false}')
+
+load_mod({ files = { [SETTINGS_PATH] = "5" } })
+eq("a JSON number: cause logged", count_prints("(not a JSON object)"), 1)
+load_mod({ files = { [SETTINGS_PATH] = '[{"biomeColours":false}]' } })
+eq("a JSON array: one line with the cause", count_prints("could not read " .. SETTINGS_PATH .. " (not a JSON object)"), 1)
+eq("a JSON array: defaults for the session", MiningSonarPlusExtras.Settings.biomeColours, true)
+command("oreEchoes", "off")
+eq("a JSON array: the file is left as it is", world.files[SETTINGS_PATH], '[{"biomeColours":false}]')
+eq("a JSON array: nothing written", #world.writes, 0)
+load_mod({ files = { [SETTINGS_PATH] = "{}" } })
+eq("an empty object: loads with the defaults", count_prints("could not read"), 0)
 
 -- AC2: the sonarextras command ------------------------------------------------------------------------------
 
@@ -738,6 +830,7 @@ eq("reload after stop: originals are vanilla", ramp_text(BLIP_TYPE.Default), van
 -- sonarextras reload re-reads the ramps and reapplies them.
 load_mod({ level = new_level({ biome = "endzone" }) })
 local settings = parse(world.files[SETTINGS_PATH])
+settings.ramps = {}
 settings.ramps.endzone = { { 9, 9, 9 }, { 8, 8, 8, 128 } }
 world.files[SETTINGS_PATH] = serialize(settings)
 command("reload")
@@ -755,6 +848,60 @@ eq("bad ramp: logged once", count_prints("ramp in"), 1)
 think(POLL * 2)
 eq("bad ramp: still logged once", count_prints("ramp in"), 1)
 
+-- Per-colour validation: clamped to 0..255 and rounded; a colour that is not a list of numbers, or a
+-- ramp that is a JSON object, makes the whole ramp invalid (the default ramp, one line).
+local function ramp_after_reload(ramp_json, biome)
+    biome = biome or "endzone"
+    world.files[SETTINGS_PATH] = '{"ramps":{"' .. biome .. '":' .. ramp_json .. '}}'
+    command("reload")
+    return ramp_text(BLIP_TYPE.Default)
+end
+local after_one = " " .. table.concat({ colour_text(VANILLA[0][3]), colour_text(VANILLA[0][4]),
+    colour_text(VANILLA[0][5]) }, " ")
+eq("ramp colour clamped and rounded", ramp_after_reload("[[300,-5,1.6]]"), "0,0,0,0 255,0,2,255" .. after_one)
+local warned = count_prints("ramp in")
+eq("ramp colour not a list: default ramp", ramp_after_reload("[5]"), expected_ramp_text(RAMPS.endzone))
+eq("ramp colour not a list: one line", count_prints("ramp in"), warned + 1)
+eq("ramp colour not numbers: default ramp", ramp_after_reload('[["a",1,2]]'), expected_ramp_text(RAMPS.endzone))
+eq("ramp colour not numbers: one line", count_prints("ramp in"), warned + 2)
+eq("ramp that is an object: default ramp", ramp_after_reload('{"first":[1,2,3]}'), expected_ramp_text(RAMPS.endzone))
+eq("ramp that is an object: one line", count_prints("ramp in"), warned + 3)
+
+-- A ramp for a biome with no default ramp (e.g. a mod's) is applied; a bad one keeps vanilla.
+load_mod({ level = new_level({ biome = "modbiome" }) })
+eq("biome without a default: vanilla", ramp_text(BLIP_TYPE.Default), vanilla_text(BLIP_TYPE.Default))
+eq("biome without a default: its ramp applied", ramp_after_reload("[[1,2,3]]", "ModBiome"), "0,0,0,0 1,2,3,255" .. after_one)
+eq("biome without a default: a bad ramp keeps vanilla", ramp_after_reload('"red"', "modbiome"),
+    vanilla_text(BLIP_TYPE.Default))
+eq("biome without a default: one line", count_prints("the modbiome ramp in"), 1)
+check("biome without a default: says vanilla", count_prints("using vanilla colours.") == 1)
+
+-- LuaCs stop restores only colours this mod applied: another mod's later edit to the shared table stays.
+load_mod({ level = new_level({ biome = "coldcaverns" }) })
+command("biomeColours", "off")
+world.gradient[BLIP_TYPE.Default][1] = colour(1, 2, 3) -- another mod's colour, after ours were removed
+capture(hook("stop"))
+eq("stop with no ramp applied: another mod's colour kept", colour_text(world.gradient[BLIP_TYPE.Default].store[1]),
+    "1,2,3,255")
+load_mod()
+world.gradient[BLIP_TYPE.Default][1] = colour(1, 2, 3)
+capture(hook("stop"))
+eq("stop with no level: another mod's colour kept", colour_text(world.gradient[BLIP_TYPE.Default].store[1]),
+    "1,2,3,255")
+
+-- A colour write that throws part-way stops biomeColours once and puts back every vanilla colour;
+-- the other features go on.
+load_mod({ level = new_level({ biome = "coldcaverns" }), fail_colour_write = 2 })
+eq("colour write fails: one line", count_prints("biomeColours stopped after an error:"), 1)
+eq("colour write fails: vanilla colours", ramp_text(BLIP_TYPE.Default), vanilla_text(BLIP_TYPE.Default))
+Level.Loaded = new_level({ biome = "endzone", seed = "x" })
+think(POLL)
+eq("colour write fails: stays vanilla", ramp_text(BLIP_TYPE.Default), vanilla_text(BLIP_TYPE.Default))
+eq("colour write fails: still one line", count_prints("biomeColours stopped after an error:"), 1)
+command()
+check("colour write fails: shown in the states", string.find(last_print(),
+    "biomeColours stopped after an error, plantScanner on, oreEchoes on, border on", 1, true) ~= nil)
+
 -- AC4: plant markers ------------------------------------------------------------------------------------
 
 local function plant_level()
@@ -767,6 +914,7 @@ local function plant_level()
         { Resources = { new_resource({ name = "Poppy", x = 900, y = 0, tags = { "plant" }, holdable = false }) } },
         { Resources = { new_resource({ name = "Behind", x = -400, y = 0, tags = { "plant" } }) } },
         { Resources = { new_resource({ name = "Far", x = 20000, y = 0, tags = { "plant" } }) } },
+        {}, -- a cluster whose Resources is nil
     }, abyss = {
         { Resources = { new_resource({ name = "Abyss Plant", x = 50, y = 50, tags = { "plant" } }) } },
     } })
@@ -809,10 +957,17 @@ eq("weak signal: no markers", plant_markers({ weak_signal = true }), 0)
 eq("no mineral scanner needed", plant_markers({ scanner = false, use_scanner = false }), 3)
 eq("disrupted direction: marker hidden", plant_markers({ disrupted = {
     { Item1 = { X = 0, Y = 1 }, Item2 = 0.5 } } }), 2)
+world.disruption_reads = 0
+eq("disruption read: three markers", plant_markers({ disrupted = { { Item1 = { X = 0, Y = 1 }, Item2 = 0.01 } } }), 3)
+eq("disruption read once per draw, not per cluster", world.disruption_reads, 1)
 eq("disruption unreadable: markers still drawn", plant_markers({ disruption_unreadable = true }), 3)
 eq("disruption unreadable: logged once", count_prints("could not read sonar disruption"), 1)
+world.disruption_reads = 0
 plant_markers({ disruption_unreadable = true })
 eq("disruption unreadable: still logged once", count_prints("could not read sonar disruption"), 1)
+eq("disruption unreadable: not read again this session", world.disruption_reads, 0)
+eq("disruption unreadable: later disruption ignored", plant_markers({ disrupted = {
+    { Item1 = { X = 0, Y = 1 }, Item2 = 0.5 } } }), 3)
 Game.GameSession = nil
 eq("no game session: no markers", plant_markers({}), 0)
 Game.GameSession = { Missions = {} }
@@ -840,7 +995,7 @@ eq("new level: clusters rebuilt", plant_markers({}), 4)
 local function remove_all(lvl)
     for _, point in ipairs(lvl.PathPoints) do
         for _, cluster in ipairs(point.ClusterLocations) do
-            for _, item in ipairs(cluster.Resources) do item.Removed = true end
+            for _, item in ipairs(cluster.Resources or {}) do item.Removed = true end
         end
     end
     for _, cluster in ipairs(lvl.AbyssResources) do
@@ -1009,6 +1164,12 @@ eq("runtime error: plant markers unaffected", plant_markers({}), 1)
 command()
 check("runtime error: shown in the states", string.find(last_print(), "oreEchoes stopped after an error", 1, true) ~= nil)
 
+local colour_fail = plant_level()
+load_mod({ level = colour_fail, fail_colour_write = 3 })
+eq("colour write fails mid-apply: one line", count_prints("biomeColours stopped after an error:"), 1)
+eq("colour write fails mid-apply: vanilla colours", ramp_text(BLIP_TYPE.Default), vanilla_text(BLIP_TYPE.Default))
+eq("colour write fails mid-apply: plant markers still drawn", plant_markers({}), 3)
+
 load_mod({ level = new_level({ biome = "endzone" }) })
 Level.Loaded = setmetatable({}, { __index = function() error("level boom") end })
 think(POLL)
@@ -1112,7 +1273,9 @@ eq("border: the queue is drained once", #world.sprites, 3)
 
 -- Each biome its own variant; a biome change restores (Remove()s the old variants) and rescans once.
 local reads = world.item_list_reads
-for biome in pairs(RAMPS) do
+-- A fixed order that does not start with the world's biome (coldcaverns), so every step is a change.
+for _, biome in ipairs({ "endzone", "europanridge", "theaphoticplateau", "thegreatsea", "hydrothermalwastes",
+    "coldcaverns" }) do
     Level.Loaded = new_level({ biome = biome, seed = "s-" .. biome })
     think(POLL)
     eq("border: variant for " .. biome, overlay_of(b.sonars[1]).file, variant(biome))

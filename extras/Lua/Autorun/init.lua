@@ -48,16 +48,57 @@ local DEFAULT_RAMPS = {
 
 -- Settings ----------------------------------------------------------------------------------------
 
+local DEFAULT_TOGGLES = { biomeColours = true, plantScanner = true, oreEchoes = true, border = true }
+
+-- The settings hold the toggles and, under `ramps`, only the ramps the player changed (biome id ->
+-- ramp). A biome without one uses DEFAULT_RAMPS, so a change to the defaults reaches every player.
 local function default_settings()
-    local ramps = {}
-    for biome, ramp in pairs(DEFAULT_RAMPS) do
-        local copy = {}
-        for i, colour in ipairs(ramp) do
-            copy[i] = { colour[1], colour[2], colour[3] }
-        end
-        ramps[biome] = copy
+    local settings = { ramps = {} }
+    for key, value in pairs(DEFAULT_TOGGLES) do
+        settings[key] = value
     end
-    return { biomeColours = true, plantScanner = true, oreEchoes = true, border = true, ramps = ramps }
+    return settings
+end
+
+-- A JSON array decodes to a table whose keys are exactly 1..n; an object has other keys. An empty
+-- table may be either.
+local function is_list(value)
+    if type(value) ~= "table" then return false end
+    local count, sequence = 0, 0
+    for _ in pairs(value) do count = count + 1 end
+    for _ in ipairs(value) do sequence = sequence + 1 end
+    return count == sequence
+end
+
+-- A ramp is a list of colours {r, g, b} or {r, g, b, a}, 0 to 255 (clamped and rounded). An empty
+-- list keeps vanilla. Anything else gives nil: not a list (such as a JSON object), or a colour that is
+-- not three or four numbers.
+local function parse_ramp(ramp)
+    if not is_list(ramp) then return nil end
+    local colours = {}
+    for i, colour in ipairs(ramp) do
+        if type(colour) ~= "table" then return nil end
+        local rgba = {}
+        for j = 1, 4 do
+            local value = colour[j]
+            if value == nil and j == 4 then value = 255 end
+            if type(value) ~= "number" then return nil end
+            rgba[j] = math.max(0, math.min(255, math.floor(value + 0.5)))
+        end
+        colours[i] = rgba
+    end
+    return colours
+end
+
+local function is_same_ramp(a, b)
+    local x, y = parse_ramp(a), parse_ramp(b)
+    if x == nil or y == nil or #x ~= #y then return false end
+    for i, colour in ipairs(x) do
+        for j = 1, 4 do
+            if colour[j] ~= y[i][j] then return false end
+        end
+    end
+    return true
 end
 
 function M.SettingsPath()
@@ -66,44 +107,112 @@ end
 
 local function write_settings()
     local path = M.SettingsPath()
-    local ok, err = pcall(function() File.Write(path, json.serialize(M.Settings)) end)
+    local saved = {}
+    for key, value in pairs(M.Settings) do
+        saved[key] = value
+    end
+    if next(M.Settings.ramps) == nil then saved.ramps = nil end -- no changed ramps: no `ramps` key
+    local ok, err = pcall(function() File.Write(path, json.serialize(saved)) end)
     if not ok then
         M.Log("could not write " .. path .. ": " .. tostring(err))
     end
     return ok
 end
 
--- Missing keys (and missing biomes under `ramps`) are filled from the defaults. An unreadable file
--- gives the defaults for this session and is never written over, so a typo does not lose the ramps.
+-- Of several spellings of one biome's key: the ramp that differs from the default, then a spelling
+-- the player typed (not all lowercase), then the first in sort order (spellings come sorted).
+local function pick_spelling(biome, spellings)
+    local best = nil
+    for _, spelling in ipairs(spellings) do
+        spelling.custom = not is_same_ramp(spelling.ramp, DEFAULT_RAMPS[biome])
+        if best == nil or (spelling.custom and not best.custom)
+            or (spelling.custom == best.custom and best.key == biome and spelling.key ~= biome) then
+            best = spelling
+        end
+    end
+    return best
+end
+
+-- A toggle that is missing gets its default; one of the wrong type too, with a line naming it. Ramp
+-- keys are lowercased; of several spellings of one biome one is kept (pick_spelling) and each other
+-- is dropped with a line. A ramp equal to its biome's default is dropped, so a file written before
+-- only changed ramps were saved (it held every default ramp) follows the defaults.
+-- Returns the settings and whether a ramp was dropped.
+local function normalise_settings(loaded)
+    local dropped = false
+    for key, value in pairs(DEFAULT_TOGGLES) do
+        if loaded[key] == nil then
+            loaded[key] = value
+        elseif type(loaded[key]) ~= "boolean" then
+            M.Log("settings: " .. key .. " is not true or false, using " .. tostring(value) .. ".")
+            loaded[key] = value
+        end
+    end
+    local ramps = {}
+    if type(loaded.ramps) == "table" then
+        local by_biome = {}
+        for key, ramp in pairs(loaded.ramps) do
+            local spelling = tostring(key)
+            local biome = string.lower(spelling)
+            by_biome[biome] = by_biome[biome] or {}
+            table.insert(by_biome[biome], { key = spelling, ramp = ramp })
+        end
+        for biome, spellings in pairs(by_biome) do
+            table.sort(spellings, function(a, b) return a.key < b.key end)
+            local kept = pick_spelling(biome, spellings)
+            for _, spelling in ipairs(spellings) do
+                if spelling ~= kept then
+                    M.Log('settings: ramps has "' .. spelling.key .. '" and "' .. kept.key .. '" for the biome '
+                        .. biome .. '; using "' .. kept.key .. '".')
+                    dropped = true
+                end
+            end
+            if kept.custom then
+                ramps[biome] = kept.ramp
+            else
+                dropped = true -- equal to the default
+            end
+        end
+    elseif loaded.ramps ~= nil then
+        M.Log("settings: ramps is not an object of biome ramps, using the default ramps.")
+    end
+    loaded.ramps = ramps
+    return loaded, dropped
+end
+
+-- An unreadable file gives the defaults for this session and is never written over, so a typo
+-- does not lose the player's ramps. A readable file is rewritten only when ramps equal to their
+-- defaults were dropped (once, while they still match: a later change to the defaults then
+-- reaches the player even if they never save).
 function M.LoadSettings()
-    local defaults = default_settings()
     local path = M.SettingsPath()
     local exists_ok, exists = pcall(function() return File.Exists(path) end)
-    if exists_ok and exists then
-        local ok, loaded = pcall(function() return json.parse(File.Read(path)) end)
-        if not ok or type(loaded) ~= "table" then
-            M.Log("could not read " .. path .. ", using the defaults for this session (the file is left as it is).")
-            M.Settings = defaults
-            M.SettingsReadable = false
-            return
-        end
-        for key, value in pairs(defaults) do
-            if type(loaded[key]) ~= type(value) then
-                loaded[key] = value
-            end
-        end
-        for biome, ramp in pairs(defaults.ramps) do
-            if loaded.ramps[biome] == nil then
-                loaded.ramps[biome] = ramp
-            end
-        end
-        M.Settings = loaded
+    if not (exists_ok and exists) then
+        M.Settings = default_settings()
         M.SettingsReadable = true
+        write_settings() -- first run; a failed write leaves the defaults in memory
         return
     end
-    M.Settings = defaults
+    local read_ok, text = pcall(function() return File.Read(path) end)
+    local parse_ok, loaded = false, nil
+    if read_ok then
+        parse_ok, loaded = pcall(function() return json.parse(text) end)
+    end
+    -- The top level must be an object: an array would lose the toggles on the next save.
+    if not parse_ok or type(loaded) ~= "table" or (next(loaded) ~= nil and is_list(loaded)) then
+        local cause = not read_ok and ("read failed: " .. tostring(text))
+            or not parse_ok and ("not valid JSON: " .. tostring(loaded))
+            or "not a JSON object"
+        M.Log("could not read " .. path .. " (" .. cause .. "), using the defaults for this session"
+            .. " (the file is left as it is).")
+        M.Settings = default_settings()
+        M.SettingsReadable = false
+        return
+    end
+    local settings, dropped = normalise_settings(loaded)
+    M.Settings = settings
     M.SettingsReadable = true
-    write_settings() -- first run; a failed write leaves the defaults in memory
+    if dropped then write_settings() end
 end
 
 M.LoadSettings()
@@ -144,6 +253,8 @@ local function setup(name, prerequisites)
     end
 end
 
+-- name -> function(force) that puts back what the feature changed in the game. fail() calls it with
+-- force = true; the stop hook calls it without, so it restores only what this mod applied.
 local on_feature_failed = {}
 
 -- The first runtime error in a feature logs once and stops that feature for the session.
@@ -152,15 +263,22 @@ local function fail(name, err)
     if feature.failed then return end
     feature.failed = true
     M.Log(name .. " stopped after an error: " .. tostring(err))
-    if on_feature_failed[name] then pcall(on_feature_failed[name]) end
+    if on_feature_failed[name] then pcall(on_feature_failed[name], true) end
+end
+
+-- Runs fn(...) for a feature that is ready and has not failed; an error stops the feature.
+local function run_feature(name, fn, ...)
+    local feature = features[name]
+    if feature == nil or not feature.ready or feature.failed then return end
+    local ok, err = pcall(fn, ...)
+    if not ok then fail(name, err) end
 end
 
 -- Wraps a per-frame or per-ping callback. It returns nothing, so a patch never replaces a result.
 local function guarded(name, callback)
     return function(instance, ptable)
         if not is_active(name) then return end
-        local ok, err = pcall(callback, instance, ptable)
-        if not ok then fail(name, err) end
+        run_feature(name, callback, instance, ptable)
     end
 end
 
@@ -252,35 +370,20 @@ local original_colours = {} -- its vanilla colours, saved once at load
 local applied_biome = nil -- biome whose ramp is in the array, nil while vanilla
 local ramp_warned = {}
 
-local function restore_colours()
-    if applied_biome == nil then return end
+-- Puts the vanilla colours back, only if this mod applied a ramp: the table is static and shared, so
+-- another mod's later edits stay. force: always, after a write that failed part-way (fail()).
+local function restore_colours(force)
+    if applied_biome == nil and not force then return end
     for i = 0, default_ramp.Length - 1 do
         default_ramp[i] = original_colours[i]
     end
     applied_biome = nil
 end
 
--- A ramp is a list of colours {r, g, b} or {r, g, b, a}, 0 to 255. An empty list keeps vanilla.
-local function parse_ramp(ramp)
-    if type(ramp) ~= "table" then return nil end
-    local colours = {}
-    for i, colour in ipairs(ramp) do
-        if type(colour) ~= "table" then return nil end
-        local rgba = {}
-        for j = 1, 4 do
-            local value = colour[j]
-            if value == nil and j == 4 then value = 255 end
-            if type(value) ~= "number" then return nil end
-            rgba[j] = math.max(0, math.min(255, math.floor(value + 0.5)))
-        end
-        colours[i] = rgba
-    end
-    return colours
-end
-
+-- The player's ramp for the biome, else the default; nil (vanilla) for a biome with neither.
 local function ramp_for(biome)
     local ramp = M.Settings.ramps[biome]
-    if ramp == nil then return nil end
+    if ramp == nil then return parse_ramp(DEFAULT_RAMPS[biome]) end
     local colours = parse_ramp(ramp)
     if colours ~= nil then return colours end
     if not ramp_warned[biome] then
@@ -317,18 +420,7 @@ local function refresh_colours()
     end
 end
 
-local function refresh_colours_guarded()
-    if not features.biomeColours.ready or features.biomeColours.failed then return end
-    local ok, err = pcall(refresh_colours)
-    if not ok then fail("biomeColours", err) end
-end
-
-on_feature_failed.biomeColours = function()
-    for i = 0, default_ramp.Length - 1 do
-        default_ramp[i] = original_colours[i]
-    end
-    applied_biome = nil
-end
+on_feature_failed.biomeColours = restore_colours
 
 setup("biomeColours", function()
     LuaUserData.MakeFieldAccessible(sonar_descriptor(), "blipColorGradient")
@@ -348,26 +440,38 @@ end)
 -- Plant Scanner -----------------------------------------------------------------------------------
 
 local sonar_mode, plant_upgrade, plant_tag, mineral_icon
-local disruption_warned = false
+local disruption_unreadable = false -- set by the first failed read: markers then ignore disruption
 
--- Vanilla hides a mineral marker in a disrupted direction. The list holds value tuples, which may
--- not be readable from Lua; then markers ignore disruption (logged once) rather than stopping.
-local function is_disrupted(sonar, pos, transducer)
+-- Vanilla hides a mineral marker in a disrupted direction. The sonar's list holds value tuples,
+-- which may not be readable from Lua: the first failure is logged once, and markers ignore
+-- disruption for the session rather than stopping. Read once per draw into a plain list.
+local function read_disruptions(sonar)
+    if disruption_unreadable then return {} end
     local ok, result = pcall(function()
-        local dx, dy = pos.X - transducer.X, pos.Y - transducer.Y
-        local length = math.sqrt(dx * dx + dy * dy)
-        if length == 0 then return false end
-        dx, dy = dx / length, dy / length
+        local list = {}
         for _, disruption in ipairs(sonar.disruptedDirections) do
             local dir = disruption.Item1
-            if dx * dir.X + dy * dir.Y > 1.0 - disruption.Item2 then return true end
+            local x, y, strength = dir.X, dir.Y, disruption.Item2
+            if type(x) ~= "number" or type(y) ~= "number" or type(strength) ~= "number" then
+                error("a disruption is not a (Vector2, float) pair")
+            end
+            list[#list + 1] = { x = x, y = y, strength = strength }
         end
-        return false
+        return list
     end)
     if ok then return result end
-    if not disruption_warned then
-        disruption_warned = true
-        M.Log("plantScanner: could not read sonar disruption, plant markers ignore it: " .. tostring(result))
+    disruption_unreadable = true
+    M.Log("plantScanner: could not read sonar disruption, plant markers ignore it: " .. tostring(result))
+    return {}
+end
+
+local function is_disrupted(disruptions, pos, transducer)
+    local dx, dy = pos.X - transducer.X, pos.Y - transducer.Y
+    local length = math.sqrt(dx * dx + dy * dy)
+    if length == 0 then return false end
+    dx, dy = dx / length, dy / length
+    for _, disruption in ipairs(disruptions) do
+        if dx * disruption.x + dy * disruption.y > 1.0 - disruption.strength then return true end
     end
     return false
 end
@@ -403,10 +507,11 @@ local function draw_plant_markers(sonar, ptable)
     end
     local sprite_batch = ptable["spriteBatch"]
     local scale, center, radius = sonar.DisplayScale, sonar.center, sonar.DisplayRadius * 0.95
+    local disruptions = read_disruptions(sonar)
     for _, cluster in ipairs(clusters) do
         local plant = first_present(cluster)
         if plant ~= nil and sonar.CheckResourceMarkerVisibility(cluster.center, transducer)
-            and not is_disrupted(sonar, cluster.center, transducer) then
+            and not is_disrupted(disruptions, cluster.center, transducer) then
             sonar.DrawMarker(sprite_batch, plant.Name, mineral_icon, cluster.marker_id,
                 cluster.center, transducer, scale, center, radius, true)
         end
@@ -621,12 +726,6 @@ local function refresh_border(full_scan)
     end
 end
 
-local function refresh_border_guarded(full_scan)
-    if not features.border.ready or features.border.failed then return end
-    local ok, err = pcall(refresh_border, full_scan)
-    if not ok then fail("border", err) end
-end
-
 on_feature_failed.border = restore_border
 
 setup("border", function()
@@ -653,32 +752,30 @@ Hook.Add("think", "MiningSonarPlusExtras.think", function()
     if frames < POLL_FRAMES then return end
     frames = 0
     update_level()
-    refresh_colours_guarded()
-    refresh_border_guarded()
+    run_feature("biomeColours", refresh_colours)
+    run_feature("border", refresh_border)
 end)
 
 Hook.Add("roundStart", "MiningSonarPlusExtras.roundStart", function()
     caches = {} -- a retried level can have the same biome and seed but new items
     update_level()
     round_over = false
-    refresh_colours_guarded()
-    refresh_border_guarded(true)
+    run_feature("biomeColours", refresh_colours)
+    run_feature("border", refresh_border, true)
 end)
 
 -- The colour table is static and shared by the whole game: restore it whenever a round ends.
 Hook.Add("roundEnd", "MiningSonarPlusExtras.roundEnd", function()
     caches = {}
     round_over = true
-    refresh_colours_guarded()
-    refresh_border_guarded()
+    run_feature("biomeColours", refresh_colours)
+    run_feature("border", refresh_border)
 end)
 
+-- LuaCs stops (cl_reloadlua, quitting): each ready feature puts back only what it applied.
 Hook.Add("stop", "MiningSonarPlusExtras.stop", function()
-    if features.biomeColours.ready then
-        pcall(on_feature_failed.biomeColours)
-    end
-    if features.border.ready then
-        pcall(restore_border)
+    for name, restore in pairs(on_feature_failed) do
+        if features[name].ready then pcall(restore) end
     end
 end)
 
@@ -717,8 +814,8 @@ local function on_command(args)
         if features.biomeColours.ready and not features.biomeColours.failed then
             pcall(restore_colours)
         end
-        refresh_colours_guarded()
-        refresh_border_guarded()
+        run_feature("biomeColours", refresh_colours)
+        run_feature("border", refresh_border)
         M.Log("reloaded " .. M.SettingsPath() .. ": " .. states())
         return
     end
@@ -729,8 +826,8 @@ local function on_command(args)
         return
     end
     M.Settings[name] = value == "on"
-    if name == "biomeColours" then refresh_colours_guarded() end
-    if name == "border" then refresh_border_guarded() end
+    if name == "biomeColours" then run_feature("biomeColours", refresh_colours) end
+    if name == "border" then run_feature("border", refresh_border) end
     save_after_command()
     M.Log(describe(name))
 end
@@ -738,6 +835,6 @@ end
 Game.AddCommand("sonarextras", "Mining Sonar Plus extras: " .. USAGE, on_command)
 
 update_level()
-refresh_colours_guarded()
-refresh_border_guarded()
+run_feature("biomeColours", refresh_colours)
+run_feature("border", refresh_border)
 M.Log("loaded (v" .. M.version .. "): " .. states())
