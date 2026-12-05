@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <upgradename.enableplantscanner>Plant Scanner</upgradename.enableplantscanner>
+  <upgradedescription.enableplantscanner>Displays locations of plants on Navigation Terminals and Sonar Monitors while the sonar is in active mode. Needs the Mining Sonar Plus LuaCs Extras running: Lua For Barotrauma installed and enabled, and the plantScanner feature on. Without them it shows nothing.</upgradedescription.enableplantscanner>
+</infotexts>
