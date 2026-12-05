@@ -133,6 +133,14 @@ local function pick_spelling(biome, spellings)
     return best
 end
 
+-- True for a JSON null from the settings file. MoonSharp's json module parses null to a sentinel (not nil
+-- and not a table) and has json.isnull to test it.
+local function is_json_null(value)
+    if value == nil or type(value) == "table" then return false end
+    local ok, result = pcall(function() return json.isnull(value) end)
+    return ok and result == true
+end
+
 -- A toggle that is missing gets its default; one of the wrong type too, with a line naming it. Ramp
 -- keys are lowercased; of several spellings of one biome one is kept (pick_spelling) and each other
 -- is dropped with a line. A ramp equal to its biome's default is dropped, so a file written before
@@ -173,6 +181,8 @@ local function normalise_settings(loaded)
                 dropped = true -- equal to the default
             end
         end
+    elseif is_json_null(loaded.ramps) then
+        dropped = true -- written as null by 1.0.0 when no ramp was changed: no custom ramps; rewrite once
     elseif loaded.ramps ~= nil then
         M.Log("settings: ramps is not an object of biome ramps, using the default ramps.")
     end

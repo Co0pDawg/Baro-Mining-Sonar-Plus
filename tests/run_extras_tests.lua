@@ -7,6 +7,8 @@
 local script_dir = (arg and arg[0] or ""):match("^(.*)[/\\][^/\\]*$") or "."
 local init_path = script_dir .. "/../extras/Lua/Autorun/init.lua"
 local SAVE_FOLDER = "C:/Saves"
+-- MoonSharp parses a JSON null to a sentinel that is neither nil nor a table.
+local JSON_NULL = function() end
 local SETTINGS_PATH = SAVE_FOLDER .. "/MiningSonarPlusExtras.json"
 local SONAR = "Barotrauma.Items.Components.Sonar"
 local COLOR_ARRAY = "Microsoft.Xna.Framework.Color[]"
@@ -115,6 +117,9 @@ local function parse(text)
             local s = text:match('^"([^"]*)"', pos)
             pos = pos + #s + 2
             return s
+        elseif text:sub(pos, pos + 3) == "null" then
+            pos = pos + 4
+            return JSON_NULL
         elseif text:sub(pos, pos + 3) == "true" then
             pos = pos + 4
             return true
@@ -414,7 +419,7 @@ local function install_stubs(opts)
             world.files[path] = text
         end,
     }
-    json = { serialize = serialize, parse = parse }
+    json = { serialize = serialize, parse = parse, isnull = function(v) return v == JSON_NULL end }
     local fails = opts.fails or {}
     Hook = {
         HookMethodType = { Before = "Before", After = "After" },
@@ -713,6 +718,19 @@ eq("wrong types: default ramp applied", ramp_text(BLIP_TYPE.Default), expected_r
 eq("wrong types: border reset logged", count_prints("settings: border is not true or false, using true."), 1)
 eq("wrong types: ramps reset logged", count_prints("settings: ramps is not an object"), 1)
 check("wrong types: loads its hooks", hook("think") ~= nil and world.commands.sonarextras ~= nil)
+
+-- A 1.0.0 file saved "ramps":null when no ramp was changed: it means no custom ramps, loads silently and
+-- is rewritten once without the key.
+load_mod({ files = { [SETTINGS_PATH] = '{"ramps":null,"biomeColours":true,"plantScanner":false,"oreEchoes":true,"border":true}' },
+    level = new_level({ biome = "endzone" }) })
+eq("null ramps: no warning", count_prints("ramps is not an object"), 0)
+eq("null ramps: no custom ramps", next(MiningSonarPlusExtras.Settings.ramps), nil)
+eq("null ramps: default ramp applied", ramp_text(BLIP_TYPE.Default), expected_ramp_text(RAMPS.endzone))
+eq("null ramps: other settings kept", MiningSonarPlusExtras.Settings.plantScanner, false)
+eq("null ramps: rewritten without the key", serialize(parse(world.files[SETTINGS_PATH])),
+    '{"biomeColours":true,"border":true,"oreEchoes":true,"plantScanner":false}')
+load_mod({ files = { [SETTINGS_PATH] = world.files[SETTINGS_PATH] }, level = new_level({ biome = "endzone" }) })
+eq("null ramps: next load writes nothing", #world.writes, 0)
 
 load_mod({ files = { [SETTINGS_PATH] = "not json" } })
 eq("unreadable file: defaults used", MiningSonarPlusExtras.Settings.biomeColours, true)
