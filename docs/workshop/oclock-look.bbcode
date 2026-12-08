@@ -1,0 +1,60 @@
+[b]Requires [url=<base link>]Mining Sonar Plus[/url].[/b] Place this ABOVE it in the Mods list.
+
+[h1]Mining Sonar Plus: O'Clock Look[/h1]
+An optional add-on that changes how the sonar looks and sounds. Gameplay is identical to Mining Sonar Plus.
+
+[h2]Load order[/h2]
+The top of the game's Mods list wins. From the top:
+[olist]
+[*][b]Mining Sonar Plus: LuaCs Extras[/b]: optional. Any position. Needs Lua For Barotrauma.
+[*][b]Mining Sonar Plus: O'Clock Look[/b]: this add-on. Must sit [b]above[/b] Mining Sonar Plus.
+[*][b]Mining Sonar Plus[/b]: required. Enable it together with this add-on.
+[/olist]
+Both packages change the same sonar items and the higher one wins, so below Mining Sonar Plus this add-on does nothing.
+
+[h2]What it changes[/h2]
+On the nav terminal, shuttle nav terminal, sonar monitor and handheld sonar:
+[list]
+[*][b]O'clock overlay[/b]: the twelve hour numerals around the sonar ring, with a tick at each half hour and short ticks beside each numeral. The ring and edge glow line up with the vanilla frame.
+[*][b]Blips[/b]: a soft-edged disc, between vanilla's soft glow and a hard dot. The game still colours each blip by echo strength, so the vanilla blue-to-green colours stay.
+[*][b]Ping sounds[/b]: a new nav terminal ping and a new handheld sonar ping. The terminals' near ping plays at 0.3 volume to match the louder sound, and the handheld ping drops vanilla's pitch shift, since the new sound has its own pitch.
+[/list]
+Every ping keeps its vanilla sound range, so other crews hear it no farther than in vanilla. Sonar ranges are the same as in Mining Sonar Plus.
+
+[h2]Requirements[/h2]
+[list]
+[*]Barotrauma 1.15.34.1.
+[*][b]Mining Sonar Plus[/b], enabled, with this add-on above it.
+[*]Home & Harbor is not required. Lua For Barotrauma is not needed for this package.
+[/list]
+
+[h2]Works with the LuaCs Extras[/h2]
+With [url=<extras link>]Mining Sonar Plus: LuaCs Extras[/url] enabled, the o'clock ring, ticks, numerals and edge glow take on the colour of the biome you are in. Without the Extras this add-on looks the same everywhere.
+
+[h2]Compatibility[/h2]
+[list]
+[*]Another mod that overrides the nav terminal, shuttle nav terminal, sonar monitor or handheld sonar conflicts with this one. Disable it.
+[*]A mod that changes the sonar overlay, blips or ping sounds of those items does too.
+[/list]
+
+[h2]Multiplayer[/h2]
+The server and every player need the same mods in the same order. The game offers to download them when you join.
+
+[h2]Known issues[/h2]
+[list]
+[*]The legacy nav terminal and sonar monitor have no identifier, so they cannot be overridden. They keep the vanilla look.
+[/list]
+
+[h2]Credits[/h2]
+[list]
+[*]The o'clock overlay idea follows Triiodine's [url=<oclock radar link>]o'Clock Radar[/url]. No files from it are included: the overlay and blip are drawn by this mod's own scripts.
+[*]Overlay numerals: Oswald Bold by Vernon Adams (SIL Open Font License), read from Barotrauma's own fonts. Only the rendered image is included.
+[*]Nav terminal ping: "Submarine Sonar Ping Sound - Sonar Sound Effect" by SoundEffectsFactory ([url=https://www.youtube.com/watch?v=brEROnzYULo]YouTube[/url]).
+[*]Handheld sonar ping: "Radar/Sonar Screen Beep Sound Effect 2" by SOUND and IMAGE FX ([url=https://www.youtube.com/watch?v=W2ovLVS5dAo]YouTube[/url]), described by its uploader as royalty free for personal and commercial projects.
+[*]Both sounds were used before in LeDoux's [url=<super mining sonar link>]Super Mining Sonar[/url], which is where this sound choice comes from.
+[/list]
+
+[h2]Source[/h2]
+[url=https://github.com/Co0pDawg/Baro-Mining-Sonar-Plus]github.com/Co0pDawg/Baro-Mining-Sonar-Plus[/url]. The code, overlay and blip are MIT licensed. The ping sounds keep their own terms.
+
+Maintained for my own play, balanced to stay close to vanilla. Report bugs in the comments with your game version and mod list.

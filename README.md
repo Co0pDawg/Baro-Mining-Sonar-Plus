@@ -27,6 +27,16 @@ Nothing else changes. Works with or without the Home & Harbor DLC.
 - The legacy nav terminal and sonar monitor (`Content/Items/Legacy/legacycommand.xml`) have no
   identifier, so they cannot be overridden: they keep vanilla behaviour and the vanilla look.
 
+## Load order
+
+The top of the game's Mods list wins. From the top:
+
+1. **Mining Sonar Plus: LuaCs Extras**: optional, any position. Needs Lua For Barotrauma.
+2. **Mining Sonar Plus: O'Clock Look**: optional, must sit above Mining Sonar Plus.
+3. **Mining Sonar Plus**: the base. The O'Clock Look needs it.
+
+The Steam Workshop pages and publishing steps are in [docs/workshop/](docs/workshop/PUBLISHING.md).
+
 ## Why it is generated
 
 Barotrauma's `<override>` replaces a whole item, so an override copied by hand goes stale with

@@ -1,0 +1,65 @@
+[b]Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2559634234]Lua For Barotrauma[/url] on each player's game.[/b] Works with or without [url=<base link>]Mining Sonar Plus[/url].
+
+[h1]Mining Sonar Plus: LuaCs Extras[/h1]
+An optional package with four sonar features, drawn by Lua.
+
+[h2]Load order[/h2]
+The top of the game's Mods list wins. From the top:
+[olist]
+[*][b]Mining Sonar Plus: LuaCs Extras[/b]: this package. Any position: it overrides no items and no vanilla upgrade.
+[*][b]Mining Sonar Plus: O'Clock Look[/b]: optional. Must sit [b]above[/b] Mining Sonar Plus. Needed only for the biome border.
+[*][b]Mining Sonar Plus[/b]: optional for this package. Needed by the O'Clock Look.
+[/olist]
+[b]Lua For Barotrauma[/b] must be enabled.
+
+[h2]Features[/h2]
+[list]
+[*][b]Biome colours[/b]: sonar blips take the colours of the biome you are in: blue-white in the Cold Caverns, green in the Europan Ridge, sand in the Aphotic Plateau, teal in the Great Sea, orange in the Hydrothermal Wastes, violet in the end zone. Only ordinary echoes change. Doors, disruption and long-range echoes keep vanilla colours, and so does a biome with no colours set. Vanilla colours return when a round ends, when the feature is turned off and when LuaCs stops.
+[*][b]Plant Scanner[/b]: a new upgrade in the Monitors store (1500 mk, any submarine class). A sonar with it marks plant clusters in active mode, the way the Mineral Scanner marks ore: within sonar range, inside the cone when pinging directionally, labelled with the plant's name. It does not need the Mineral Scanner.
+[*][b]Ore echoes[/b]: while the Mineral Scanner switch is on, your own active pings make ores outside the sub (mining-mission deposits too) flash as strong blips when the ring passes them. Ore in a hold or in someone's hands gives no echo. With the scanner off nothing changes.
+[*][b]Biome border[/b]: with [url=<look link>]Mining Sonar Plus: O'Clock Look[/url] enabled (above Mining Sonar Plus), the o'clock ring, ticks, numerals and edge glow take on the biome's colour. Without the O'Clock Look nothing changes. Vanilla's and other mods' overlays are never touched.
+[/list]
+
+[h2]Settings[/h2]
+Each player's settings are in [b]MiningSonarPlusExtras.json[/b] in the game's save folder, written on first run. They hold the four toggles and the blip colours per biome. Console commands (F3):
+[list]
+[*][b]sonarextras[/b] shows the four features' states.
+[*][b]sonarextras <biomeColours|plantScanner|oreEchoes|border> <on|off>[/b] applies at once and saves.
+[*][b]sonarextras reload[/b] re-reads the file after you edit it.
+[/list]
+A custom colour ramp changes the blips but not the border, whose tints are pre-drawn.
+
+[h2]Requirements[/h2]
+[list]
+[*]Barotrauma 1.15.34.1.
+[*][b]Lua For Barotrauma[/b] (LuaCs), installed and enabled on each player's game.
+[*]Optional: Mining Sonar Plus, and the O'Clock Look for the biome border.
+[/list]
+
+[h2]Multiplayer[/h2]
+The server's mod list decides: the Extras run when you host with the package enabled or join a server that lists it. The features are client-side drawing, and each player's own settings apply.
+
+[h2]Compatibility[/h2]
+[list]
+[*]No items and no vanilla upgrades are overridden.
+[*]The Extras register two game types with LuaCs ([b]Color[][/b] and [b]List<SonarBlip>[/b]) for the whole game. While they run, another LuaCs mod that reads one of those gets the game's own object (0-based) instead of a Lua table copy.
+[/list]
+
+[h2]Known issues[/h2]
+[list]
+[*]The Plant Scanner works only while LuaCs runs the Extras and the plantScanner feature is on. The store still sells it otherwise, and then it marks nothing. Its store text says so.
+[*]Plant markers have no per-sonar switch like the Mineral Scanner's. Every sonar with the upgrade shows them in active mode. The only switch is [b]sonarextras plantScanner off[/b].
+[*]If a feature cannot start in your game or LuaCs version, the console names it once and the others still work. A feature that hits an error while playing stops for the session, puts back what it changed and shows as stopped in [b]sonarextras[/b].
+[/list]
+
+[h2]Credits[/h2]
+[list]
+[*]The Plant Scanner uses the game's own Mineral Scanner icon. No image is included.
+[*]The border tints are drawn from the O'Clock Look's overlay. Its numerals are Oswald Bold by Vernon Adams (SIL Open Font License), read from Barotrauma's own fonts.
+[*]The mining-sonar ideas follow LeDoux's [url=<super mining sonar link>]Super Mining Sonar[/url], and the o'clock overlay follows Triiodine's [url=<oclock radar link>]o'Clock Radar[/url]. No files from either mod are included.
+[/list]
+
+[h2]Source[/h2]
+[url=https://github.com/Co0pDawg/Baro-Mining-Sonar-Plus]github.com/Co0pDawg/Baro-Mining-Sonar-Plus[/url]. MIT license.
+
+Maintained for my own play, balanced to stay close to vanilla. Report bugs in the comments with your game version and mod list.

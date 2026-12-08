@@ -1,0 +1,68 @@
+[h1]Mining Sonar Plus[/h1]
+Makes sonar more useful for mining and scavenging, without handing a fresh crew every ore on the map.
+
+[h2]Load order[/h2]
+The top of the game's Mods list wins. From the top:
+[olist]
+[*][b]Mining Sonar Plus: LuaCs Extras[/b]: optional. Any position. Needs Lua For Barotrauma.
+[*][b]Mining Sonar Plus: O'Clock Look[/b]: optional. Must sit [b]above[/b] Mining Sonar Plus. Below it, the Look does nothing.
+[*][b]Mining Sonar Plus[/b]: this mod. Needed by the O'Clock Look.
+[/olist]
+On its own, Mining Sonar Plus can sit anywhere. It needs no other mod.
+
+[h2]What it changes[/h2]
+[list]
+[*][b]Mineral Scanner[/b] upgrade (Monitors, 2000 mk): buyable on every submarine class. Vanilla: Scout and Transport only.
+[*][b]Alien artifacts[/b] (all five) show larger on sonar: sonar size 50 (vanilla 30).
+[*][b]Nav terminal, shuttle nav terminal and sonar monitor[/b]: range 15000 (vanilla 10000).
+[*]How far monsters hear those terminals' and the sonar transducers' active pings: 12000 (vanilla 8000). More reach costs more noise.
+[*][b]Handheld sonar[/b]: range 9000 (vanilla 6000). Monsters hear its pings as far as it reaches, 9000 (vanilla 6000).
+[/list]
+Ranges are 1.5x the game's own values. Variants of these items (the wrecked nav terminals and transducer, the transducer-linked sonar monitor, the psychosis artifact variants) get the same changes.
+
+Ores and plants get [b]no[/b] always-on sonar blips. You find them with the vanilla Mineral Scanner: buy the upgrade for your sub's sonar, or carry a handheld sonar. Ore and plant items are not changed at all, so the mod stays clear of the Home & Harbor economy.
+
+Nothing else changes. Works with or without the Home & Harbor DLC.
+
+[h2]Built from the current game[/h2]
+An override replaces a whole item, so an override copied by hand goes stale with every game update. Old mining-sonar mods made for 1.0.x drop the biome ore tags that the Home & Harbor economy uses, so outposts stop stocking ores, and they lose newer artifact behaviour and the handheld sonar's break effect.
+
+This mod copies the current game's own items and applies only the changes above. It is rebuilt after each game update, so no vanilla fix is lost.
+
+[h2]Optional add-ons[/h2]
+[list]
+[*][url=<look link>]Mining Sonar Plus: O'Clock Look[/url]: an o'clock sonar overlay, softer blips and new ping sounds on the nav terminals, sonar monitor and handheld sonar. Gameplay is identical.
+[*][url=<extras link>]Mining Sonar Plus: LuaCs Extras[/url]: biome blip colours, a Plant Scanner upgrade, ore echoes and a biome-tinted o'clock border. Needs Lua For Barotrauma.
+[/list]
+
+[h2]Requirements[/h2]
+[list]
+[*]Barotrauma 1.15.34.1.
+[*]No other mods. Home & Harbor is not required. Lua For Barotrauma is not needed for this package.
+[/list]
+
+[h2]Compatibility[/h2]
+[list]
+[*]Disable any other mod that overrides the same items: the nav terminal, shuttle nav terminal, sonar monitor, sonar transducer, handheld sonar, the five alien artifacts or the Mineral Scanner upgrade. Another mining-sonar mod usually does.
+[*]Ore and plant items are not overridden.
+[/list]
+
+[h2]Multiplayer[/h2]
+The server and every player need the same mods in the same order. The game offers to download them when you join.
+
+[h2]Known issues[/h2]
+[list]
+[*]The legacy nav terminal and sonar monitor have no identifier, so they cannot be overridden. They keep vanilla range.
+[/list]
+
+[h2]Credits[/h2]
+[list]
+[*]The sonar range and mining-sonar ideas follow LeDoux's [url=<super mining sonar link>]Super Mining Sonar[/url].
+[*]The O'Clock Look's o'clock overlay idea follows Triiodine's [url=<oclock radar link>]o'Clock Radar[/url].
+[/list]
+No files from either mod are included. This package ships only item data generated from the game's own files.
+
+[h2]Source[/h2]
+[url=https://github.com/Co0pDawg/Baro-Mining-Sonar-Plus]github.com/Co0pDawg/Baro-Mining-Sonar-Plus[/url]. MIT license.
+
+Maintained for my own play, balanced to stay close to vanilla. Report bugs in the comments with your game version and mod list.
