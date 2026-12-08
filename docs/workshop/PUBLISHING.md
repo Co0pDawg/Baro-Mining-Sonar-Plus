@@ -25,7 +25,7 @@ The top of the game's Mods list wins. From the top:
 ## Before you start
 
 - [ ] Cooper's in-game test of all three passes (done in daily play). Don't upload before it does.
-- [ ] Fill in the two credit links in all three `.bbcode` files: replace `<super mining sonar link>` with the
+- [x] Fill in the two credit links in all three `.bbcode` files: replace `<super mining sonar link>` with the
   Workshop URL of LeDoux's Super Mining Sonar and `<oclock radar link>` with Triiodine's o'Clock Radar
   (`https://steamcommunity.com/sharedfiles/filedetails/?id=<id>`). Their ids were not in the repo, the
   handoffs or the installed Workshop mods when this was written, so look them up rather than guess.
