@@ -116,12 +116,14 @@ Every link is now known. In `mining-sonar-plus.bbcode` replace `<look link>` and
 three files, then paste each file's full text over its item's description with "Edit title & description"
 on the item's Steam page *(Steam)*. Editing there leaves the title and the mod version alone.
 
+Commit the filled-in links and the Workshop ids table, so a later update pastes the finished pages.
+
 ## 6. Subscribe test
 
 1. "Mods", then "Installed mods" (`EnglishVanilla.xml:275`). Disable the three LocalMods copies first.
 2. The game downloads and installs each Workshop copy right after its publish, so the three should already
    be listed. Subscribe to a Hidden item on Steam only if it is missing (the owner can see Hidden items).
-3. Enable, from the top: the Extras, the Look, the base, and Lua For Barotrauma.
+3. Enable, from the top: the Extras, the Look, the base. Enable Lua For Barotrauma too.
 4. Start a round and open the console (F3). Check:
    - the load line `[MiningSonarPlusExtras] loaded (v1.0.0): biomeColours on, plantScanner on, oreEchoes on, border on`
      (`border on` proves the Look's title matched);

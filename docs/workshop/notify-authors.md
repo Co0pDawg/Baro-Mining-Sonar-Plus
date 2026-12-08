@@ -15,7 +15,7 @@ Post on Super Mining Sonar.
 ```text
 Hi LeDoux! I made Mining Sonar Plus for the current Barotrauma and Home & Harbor, and its sonar range and mining-sonar ideas follow your Super Mining Sonar: <link>
 
-It's my own build, generated from the current vanilla items and rebuilt after each game update: longer sonar range, bigger artifact blips and the Mineral Scanner on every sub. None of your files are in it. Its optional O'Clock Look add-on uses the same two ping sounds your mod did, taken from the original YouTube uploads. Your mod is credited and linked on the pages as the inspiration.
+It's my own build, generated from the current vanilla items and rebuilt after each game update: longer sonar range, bigger artifact blips and the Mineral Scanner on every sub. None of your files are in it. Its optional O'Clock Look add-on uses the same two ping sounds your mod did, credited to their original YouTube uploads. Your mod is credited and linked on the pages as the inspiration.
 
 If you'd rather not be named, or want the credit worded differently, just tell me and I'll change it right away. Thanks for the idea!
 ```
