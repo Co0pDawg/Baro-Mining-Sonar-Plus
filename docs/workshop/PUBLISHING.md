@@ -109,14 +109,12 @@ attribute, and write the id in the table at the end of this file. Change nothing
    - **LuaCs Extras**: add **Lua For Barotrauma** (Workshop id 2559634234). Don't add the base: the Extras
      work without it.
 
-## 5. Fill in the remaining links
+## 5. Commit the filled-in links
 
-Every link is now known. In `mining-sonar-plus.bbcode` replace `<look link>` and `<extras link>`; in
-`oclock-look.bbcode` replace `<extras link>`. Check that no `<... link>` placeholder is left in any of the
-three files, then paste each file's full text over its item's description with "Edit title & description"
-on the item's Steam page *(Steam)*. Editing there leaves the title and the mod version alone.
-
-Commit the filled-in links and the Workshop ids table, so a later update pastes the finished pages.
+Pages only link to packages published before them (the base and the Look name the later add-ons in bold,
+without a link), so no page needs editing after it is published. Check that no `<... link>` placeholder is
+left in any of the three files, then commit the filled-in links and the Workshop ids table, so a later update
+pastes the finished pages.
 
 ## 6. Subscribe test
 
