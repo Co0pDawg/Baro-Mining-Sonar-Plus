@@ -1,4 +1,4 @@
--- Mining Sonar Plus: LuaCs Extras. Four sonar features, each switched on or off with the console
+-- Mining Sonar Plus LuaCs Extras. Four sonar features, each switched on or off with the console
 -- command `sonarextras`:
 --   biomeColours  sonar blips take the colours of the biome the level is in
 --   plantScanner  the Plant Scanner upgrade marks plant clusters on the sonar, like mineral markers
@@ -653,7 +653,10 @@ end)
 -- Each swapped sonar gets its own Sprite: the game Remove()s a sonar's screenOverlay when its item
 -- is removed (sonar_shared.cs:385-392), which would leave a shared sprite without a texture on
 -- every other sonar. Sprites of one file still share one reference-counted texture (Sprite.cs).
-local LOOK_PACKAGE = "Mining Sonar Plus: O'Clock Look"
+-- The Look's published name (the Workshop strips ':' from titles), and its name before publishing,
+-- which local copies built before then still carry.
+local LOOK_PACKAGE = "Mining Sonar Plus O'Clock Look"
+local LOOK_PACKAGE_LEGACY = "Mining Sonar Plus: O'Clock Look"
 local SpriteType, ItemType
 local look_overlay = nil -- normalised path of the Look overlay; without the add-on the border is unavailable
 local swapped = {} -- { item, sonar, original, sprite } for every sonar showing a variant
@@ -745,7 +748,7 @@ setup("border", function()
     ItemType = LuaUserData.CreateStatic("Barotrauma.Item", true)
     local packages = LuaUserData.CreateStatic("Barotrauma.ContentPackageManager").EnabledPackages.All
     each_value(packages, function(package)
-        if package.Name == LOOK_PACKAGE then
+        if package.Name == LOOK_PACKAGE or package.Name == LOOK_PACKAGE_LEGACY then
             look_overlay = normalise_path(package.Dir .. "/Assets/sonarOverlay.png")
         end
     end)

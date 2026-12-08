@@ -4,14 +4,14 @@ Agents can't launch the game, so a person runs these checks. Mark each line **pa
 
 ## Setup
 
-1. Build and install: `python -I tools/build.py "<Barotrauma install dir>" --extras`, then copy `MiningSonarPlusExtras` into `<Barotrauma install>\LocalMods\MiningSonarPlusExtras`. In **Settings → Mods**, enable **Lua For Barotrauma**; enable **Mining Sonar Plus: LuaCs Extras** after the probes (with or without Mining Sonar Plus and the O'Clock Look).
-2. Use a copy of a campaign save, or a new single-player campaign, on a sub with a navigation terminal. For checks 9 to 12 you need a sonar with a mineral scanner (buy **Mineral Scanner** in the Monitors upgrades, or in the sub editor set the sonar's **Has Mineral Scanner**). For checks 15 to 19 enable **Mining Sonar Plus** and **Mining Sonar Plus: O'Clock Look** (build it with `--look`), the Look **above** Mining Sonar Plus.
+1. Build and install: `python -I tools/build.py "<Barotrauma install dir>" --extras`, then copy `MiningSonarPlusExtras` into `<Barotrauma install>\LocalMods\MiningSonarPlusExtras`. In **Settings → Mods**, enable **Lua For Barotrauma**; enable **Mining Sonar Plus LuaCs Extras** after the probes (with or without Mining Sonar Plus and the O'Clock Look).
+2. Use a copy of a campaign save, or a new single-player campaign, on a sub with a navigation terminal. For checks 9 to 12 you need a sonar with a mineral scanner (buy **Mineral Scanner** in the Monitors upgrades, or in the sub editor set the sonar's **Has Mineral Scanner**). For checks 15 to 19 enable **Mining Sonar Plus** and **Mining Sonar Plus O'Clock Look** (build it with `--look`), the Look **above** Mining Sonar Plus.
 3. Open the console with **F3**. Useful commands: `sonarextras`, `cl_reloadlua` (reloads the Lua), `cl_lua <code>` (runs one line of Lua on the client).
 4. Write down your save folder (Settings → Game → save path; by default `%LocalAppData%\Daedalic Entertainment GmbH\Barotrauma`).
 
 ## Probes (one minute, first)
 
-These decide whether the features can work in your LuaCs version at all. Run them **before** enabling the extras: with **Lua For Barotrauma** enabled and **Mining Sonar Plus: LuaCs Extras disabled** (the extras register these types at load, which would hide the "before" results). Start a single-player round, stand at the navigation terminal, open the console.
+These decide whether the features can work in your LuaCs version at all. Run them **before** enabling the extras: with **Lua For Barotrauma** enabled and **Mining Sonar Plus LuaCs Extras disabled** (the extras register these types at load, which would hide the "before" results). Start a single-player round, stand at the navigation terminal, open the console.
 
 | # | Do | Expect |
 |---|---|---|
@@ -20,7 +20,7 @@ These decide whether the features can work in your LuaCs version at all. Run the
 | P3 | ``cl_lua LuaUserData.MakeFieldAccessible(Descriptors["Barotrauma.Items.Components.Sonar"], "sonarBlips") print(type(Character.Controlled.SelectedItem.GetComponentString("Sonar").sonarBlips))`` | `table` (a copy: the list type not registered yet). |
 | P4 | ``cl_lua LuaUserData.RegisterType("System.Collections.Generic.List`1[[Barotrauma.Items.Components.SonarBlip, Barotrauma]]") print(type(Character.Controlled.SelectedItem.GetComponentString("Sonar").sonarBlips))`` | No error; `userdata` (the live list). If RegisterType throws or this still prints `table`, ore echoes cannot work. |
 
-Then quit to the main menu, enable **Mining Sonar Plus: LuaCs Extras** and restart the game before the checks below.
+Then quit to the main menu, enable **Mining Sonar Plus LuaCs Extras** and restart the game before the checks below.
 
 ## Checks
 

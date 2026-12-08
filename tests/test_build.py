@@ -377,9 +377,15 @@ class BuildTest(GameTest):
         self.build()
         with self.assertRaises(SystemExit) as cm:
             self.build(visuals=True)
-        self.assertIn("it holds the package 'Mining Sonar Plus', not \"Mining Sonar Plus: O'Clock Look\"",
-                      str(cm.exception))
+        self.assertIn(f"it holds the package 'Mining Sonar Plus', not {build.VISUALS_NAME!r}", str(cm.exception))
         self.assertEqual(ET.parse(os.path.join(self.out, "filelist.xml")).getroot().get("name"), "Mining Sonar Plus")
+
+    def test_look_is_named_as_published_with_its_old_name_in_altnames(self):
+        # The Workshop publishes the title without ':', and the game renames the package to it.
+        self.build(visuals=True)
+        filelist = ET.parse(os.path.join(self.out, "filelist.xml")).getroot()
+        self.assertEqual((filelist.get("name"), filelist.get("altnames")),
+                         ("Mining Sonar Plus O'Clock Look", "Mining Sonar Plus: O'Clock Look"))
 
     def test_old_package_that_cannot_be_removed_loses_its_filelist(self):
         self.build()
@@ -483,7 +489,8 @@ class ExtrasBuildTest(GameTest):
                 with open(os.path.join(self.out, rel), "rb") as a, open(os.path.join(build.EXTRAS_DIR, rel), "rb") as b:
                     self.assertEqual(a.read(), b.read(), rel)
         filelist = ET.parse(os.path.join(self.out, "filelist.xml")).getroot()
-        self.assertEqual((filelist.get("name"), filelist.get("gameversion")), (build.EXTRAS_NAME, "1.2.3.4"))
+        self.assertEqual((filelist.get("name"), filelist.get("altnames"), filelist.get("gameversion")),
+                         ("Mining Sonar Plus LuaCs Extras", "Mining Sonar Plus: LuaCs Extras", "1.2.3.4"))
         self.assertEqual(os.listdir(self.out_parent), ["MiningSonarPlusExtras"], "no staging folder may be left")
         code, output = self.verify()
         self.assertEqual(code, 0, output)
@@ -535,8 +542,7 @@ class ExtrasBuildTest(GameTest):
             build.build(self.game, base_out)
         with self.assertRaises(SystemExit) as cm:
             self.build(base_out)
-        self.assertIn("it holds the package 'Mining Sonar Plus', not 'Mining Sonar Plus: LuaCs Extras'",
-                      str(cm.exception))
+        self.assertIn(f"it holds the package 'Mining Sonar Plus', not {build.EXTRAS_NAME!r}", str(cm.exception))
         self.assertEqual(ET.parse(os.path.join(base_out, "filelist.xml")).getroot().get("name"), "Mining Sonar Plus")
 
     def test_extras_out_that_is_not_a_package(self):
@@ -648,8 +654,10 @@ class ExtrasBuildTest(GameTest):
             text = f.read()
         for old, new, message in (
                 ('M.version = "1.0.0"', 'M.version = "1.0.1"', "init.lua M.version is ['1.0.1']"),
-                ('local LOOK_PACKAGE = "Mining Sonar Plus: O\'Clock Look"', 'local LOOK_PACKAGE = "Look"',
+                ('local LOOK_PACKAGE = "Mining Sonar Plus O\'Clock Look"', 'local LOOK_PACKAGE = "Look"',
                  "init.lua LOOK_PACKAGE is ['Look']"),
+                ('local LOOK_PACKAGE_LEGACY = "Mining Sonar Plus: O\'Clock Look"',
+                 'local LOOK_PACKAGE_LEGACY = "Look"', "init.lua LOOK_PACKAGE_LEGACY is ['Look']"),
                 ('package.Dir .. "/Assets/sonarOverlay.png"', 'package.Dir .. "/Assets/overlay.png"',
                  "init.lua the Look overlay path is ['Assets/overlay.png']")):
             with self.subTest(old=old):

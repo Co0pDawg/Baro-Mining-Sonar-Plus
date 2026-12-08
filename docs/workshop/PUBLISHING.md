@@ -5,8 +5,8 @@ The in-game steps for Barotrauma 1.15.34.1. Three packages, published in this or
 | Package (filelist `name` = Workshop title) | LocalMods folder | Page | Preview |
 |---|---|---|---|
 | `Mining Sonar Plus` | `MiningSonarPlus` | `mining-sonar-plus.bbcode` | `previews/mining-sonar-plus.png` |
-| `Mining Sonar Plus: O'Clock Look` | `MiningSonarPlusLook` | `oclock-look.bbcode` | `previews/oclock-look.png` |
-| `Mining Sonar Plus: LuaCs Extras` | `MiningSonarPlusExtras` | `luacs-extras.bbcode` | `previews/luacs-extras.png` |
+| `Mining Sonar Plus O'Clock Look` | `MiningSonarPlusLook` | `oclock-look.bbcode` | `previews/oclock-look.png` |
+| `Mining Sonar Plus LuaCs Extras` | `MiningSonarPlusExtras` | `luacs-extras.bbcode` | `previews/luacs-extras.png` |
 
 All three are `modversion` 1.0.0. UI names in quotes are the game's English texts, cited as
 `EnglishVanilla.xml:<line>` (in `<Barotrauma>/Content/Texts/English/`). Names marked *(Steam)* are Steam's
@@ -16,9 +16,9 @@ own web pages, not game texts. Steps that name no line number name a UI element 
 
 The top of the game's Mods list wins. From the top:
 
-1. `Mining Sonar Plus: LuaCs Extras`: optional, any position (it overrides no items). Needs Lua For
+1. `Mining Sonar Plus LuaCs Extras`: optional, any position (it overrides no items). Needs Lua For
    Barotrauma (Workshop id 2559634234) enabled.
-2. `Mining Sonar Plus: O'Clock Look`: optional, must sit above Mining Sonar Plus. It overrides the same four
+2. `Mining Sonar Plus O'Clock Look`: optional, must sit above Mining Sonar Plus. It overrides the same four
    sonar items as the base, so below it the Look does nothing.
 3. `Mining Sonar Plus`: the base. The Look needs it.
 
@@ -39,16 +39,20 @@ The top of the game's Mods list wins. From the top:
   python -I tools/build.py "<Barotrauma install dir>" --extras --out "<Barotrauma install dir>/LocalMods/MiningSonarPlusExtras"
   ```
 
-  On 2026-12-08 a fresh build of all three was identical to the LocalMods copies.
+  On 2026-12-08 a fresh build of all three was identical to the LocalMods copies. After the rename to the
+  published titles, a rebuild also adds `altnames` (the old colon name) to the Look and Extras filelists and
+  brings the Extras' new `init.lua`.
 
 ### Two things the publish button does to the filelist
 
 - **The Title becomes the package name.** The Title box starts with the package name, and the published
-  copy's filelist gets `name` = the Title. Leave each Title exactly as in the table above, colon and
-  apostrophe included. This matters more here than usual:
-  - The LuaCs Extras find the O'Clock Look by its exact name `Mining Sonar Plus: O'Clock Look`
-    (`extras/Lua/Autorun/init.lua`, `LOOK_PACKAGE`). With any other title, the biome border is silently
-    unavailable.
+  copy's filelist gets `name` = the Title, without any `:` (the game strips it: the first publish turned
+  `Mining Sonar Plus: O'Clock Look` into `Mining Sonar Plus O'Clock Look`). The package names in the table
+  above are those published titles, so leave each Title as it is. This matters more here than usual:
+  - The LuaCs Extras find the O'Clock Look by its exact name, `Mining Sonar Plus O'Clock Look`, or its old
+    name `Mining Sonar Plus: O'Clock Look` (`extras/Lua/Autorun/init.lua`, `LOOK_PACKAGE` and
+    `LOOK_PACKAGE_LEGACY`). With any other title, the biome border is silently unavailable.
+  - The Look and Extras filelists carry the old colon names in `altnames`.
   - `tools/build.py` refuses to rebuild into a folder whose filelist has a different `name`.
 - **The LocalMods filelist is rewritten.** After a publish the game saves the LocalMods filelist again with
   the new `steamworkshopid`. The rewrite can drop XML comments and set `gameversion` to the running game.
@@ -56,7 +60,8 @@ The top of the game's Mods list wins. From the top:
 ### Where the Workshop ids live
 
 The base and the Look have no filelist in the repo (they are generated), so the ids stay in the LocalMods
-filelists. Every later build with `--out "<Barotrauma>/LocalMods/<folder>"` keeps an existing
+filelists. The Extras' repo filelist (`extras/filelist.xml`) has no `steamworkshopid` either, on purpose: an
+id set there would replace the one in LocalMods on every build. Every later build with `--out "<Barotrauma>/LocalMods/<folder>"` keeps an existing
 `steamworkshopid` (`kept_filelist_attributes` in `tools/build.py`; tested in `tests/test_build.py`). Don't
 build into the repo's default output and copy it over LocalMods: that copy has no id, and the game would
 publish a new Workshop item instead of updating this one. Write the three ids in the table at the end of
@@ -97,11 +102,11 @@ attribute, and write the id in the table at the end of this file. Change nothing
 
 1. In `oclock-look.bbcode` and `luacs-extras.bbcode`, replace `<base link>` with the base page's URL
    (`https://steamcommunity.com/sharedfiles/filedetails/?id=<base id>`).
-2. Publish **Mining Sonar Plus: O'Clock Look** as in steps 1 and 2, with its own preview and description,
+2. Publish **Mining Sonar Plus O'Clock Look** as in steps 1 and 2, with its own preview and description,
    "Hidden", Change note `First release.`, Tags "Art", "Item" (`EnglishVanilla.xml:240-241`). Leave the
-   Title exactly `Mining Sonar Plus: O'Clock Look`.
+   Title exactly `Mining Sonar Plus O'Clock Look`.
 3. Replace `<look link>` in `luacs-extras.bbcode` with the Look's URL. Publish
-   **Mining Sonar Plus: LuaCs Extras** the same way, "Hidden", Change note `First release.`, Tags
+   **Mining Sonar Plus LuaCs Extras** the same way, "Hidden", Change note `First release.`, Tags
    "Gameplay mechanics", "QOL" (`EnglishVanilla.xml:9474-9475`).
 4. Record both ids as in step 3 (`MiningSonarPlusLook/filelist.xml`, `MiningSonarPlusExtras/filelist.xml`).
 5. On each add-on's Steam page, use "Add/Remove Required Items" *(Steam)*:
@@ -156,6 +161,6 @@ Give Mod Support Bot the three Workshop links.
 
 | Package | `steamworkshopid` |
 |---|---|
-| Mining Sonar Plus | |
-| Mining Sonar Plus: O'Clock Look | |
-| Mining Sonar Plus: LuaCs Extras | |
+| Mining Sonar Plus | 3852996696 |
+| Mining Sonar Plus O'Clock Look | 3852997151 |
+| Mining Sonar Plus LuaCs Extras | 3852997685 |
