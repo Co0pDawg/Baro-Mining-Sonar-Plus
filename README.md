@@ -31,8 +31,8 @@ Nothing else changes. Works with or without the Home & Harbor DLC.
 
 The top of the game's Mods list wins. From the top:
 
-1. **Mining Sonar Plus: LuaCs Extras**: optional, any position. Needs Lua For Barotrauma.
-2. **Mining Sonar Plus: O'Clock Look**: optional, must sit above Mining Sonar Plus.
+1. **Mining Sonar Plus LuaCs Extras**: optional, any position. Needs Lua For Barotrauma.
+2. **Mining Sonar Plus O'Clock Look**: optional, must sit above Mining Sonar Plus.
 3. **Mining Sonar Plus**: the base. The O'Clock Look needs it.
 
 The Steam Workshop pages and publishing steps are in [docs/workshop/](docs/workshop/PUBLISHING.md).

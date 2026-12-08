@@ -16,7 +16,7 @@ local BLIP_LIST = "System.Collections.Generic.List`1[[Barotrauma.Items.Component
 local POLL = 20 -- frames between level checks in the mod
 local MOD_DIR = "LocalMods/MiningSonarPlusExtras" -- what LuaCs passes to an Autorun script
 local GAME_DIR = "C:/Barotrauma/" -- a sprite's FullPath is absolute, with forward slashes
-local LOOK_NAME = "Mining Sonar Plus: O'Clock Look"
+local LOOK_NAME = "Mining Sonar Plus O'Clock Look" -- the published name
 local LOOK_OVERLAY = GAME_DIR .. "LocalMods/MiningSonarPlusLook/Assets/sonarOverlay.png"
 
 local passed, failed = 0, 0
@@ -1405,6 +1405,14 @@ eq("no Look add-on: no scan", world.item_list_reads, 0)
 -- The Look add-on from the Workshop: an absolute directory.
 b = border_world("coldcaverns", { packages = { { Name = LOOK_NAME, Dir = "C:\\Barotrauma\\LocalMods\\MiningSonarPlusLook" } } })
 eq("Look add-on at an absolute path: swapped", overlay_of(b.sonars[1]).file, variant("coldcaverns"))
+
+-- The Look under its published name (the Workshop strips ':' from titles) and under its name before
+-- publishing, which local copies built before then still carry.
+for _, name in ipairs({ "Mining Sonar Plus O'Clock Look", "Mining Sonar Plus: O'Clock Look" }) do
+    b = border_world("coldcaverns", { packages = { { Name = name, Dir = "LocalMods\\MiningSonarPlusLook" } } })
+    eq("Look add-on named " .. name .. ": swapped", overlay_of(b.sonars[1]).file, variant("coldcaverns"))
+    eq("Look add-on named " .. name .. ": no border unavailable line", count_prints("border unavailable"), 0)
+end
 
 -- BT5: failures disable only the border ---------------------------------------------------------------
 

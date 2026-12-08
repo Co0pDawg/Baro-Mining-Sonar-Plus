@@ -152,7 +152,10 @@ def game_version(game_dir):
 # The look add-on: only the sonar items, with the base gameplay changes plus the new look. It
 # overrides the same items as the base package, so it must sit ABOVE Mining Sonar Plus in the mod
 # list (the higher package wins). Artifacts and the scanner upgrade stay in the base package.
-VISUALS_NAME = "Mining Sonar Plus: O'Clock Look"
+# The name is the Workshop title, which the Workshop publishes without ':'. The old name stays in
+# altnames for local copies built before publishing.
+VISUALS_NAME = "Mining Sonar Plus O'Clock Look"
+VISUALS_LEGACY_NAME = "Mining Sonar Plus: O'Clock Look"
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Visual assets committed in this repo: packaged name -> path in this repo. The overlay and blip
 # are drawn by tools/overlay.py and tools/blip.py; the ping sounds are credited in CREDITS.md.
@@ -297,6 +300,8 @@ def build(game_dir, out_dir, visuals=False):
         "gameversion": game_version(game_dir),
         "corepackage": "false",
     }
+    if visuals:
+        package_attrs["altnames"] = VISUALS_LEGACY_NAME
     package_attrs.update(kept_filelist_attributes(out_dir, package_attrs))
 
     by_file = {}
@@ -353,7 +358,7 @@ def build(game_dir, out_dir, visuals=False):
 
 # The LuaCs extras package: hand-written files in extras/ (Lua, the Plant Scanner upgrade, English
 # texts), copied as they are. Only filelist.xml is a template, stamped with the game version.
-EXTRAS_NAME = "Mining Sonar Plus: LuaCs Extras"
+EXTRAS_NAME = "Mining Sonar Plus LuaCs Extras"
 EXTRAS_DIR = os.path.join(REPO_DIR, "extras")
 GAMEVERSION_PLACEHOLDER = "@GAMEVERSION@"
 

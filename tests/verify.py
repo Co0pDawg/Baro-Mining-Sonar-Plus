@@ -404,13 +404,15 @@ def check_border(built_dir, built_files):
 
 
 def check_lua_constants(init_lua):
-    """Values init.lua repeats from tools/build.py: the Look's package name, the Look overlay's path in
-    that package, and the version."""
+    """Values init.lua repeats from tools/build.py: the Look's package name and its name before
+    publishing, the Look overlay's path in that package, and the version."""
     with open(init_lua, encoding="utf-8") as f:
         text = f.read()
     failures = []
     found = {
         "LOOK_PACKAGE": (re.findall(r'^local LOOK_PACKAGE = "([^"]*)"', text, re.M), build.VISUALS_NAME),
+        "LOOK_PACKAGE_LEGACY": (re.findall(r'^local LOOK_PACKAGE_LEGACY = "([^"]*)"', text, re.M),
+                                build.VISUALS_LEGACY_NAME),
         "M.version": (re.findall(r'^M\.version = "([^"]*)"', text, re.M), build.MOD_VERSION),
         "the Look overlay path": (re.findall(r'package\.Dir \.\. "/([^"]*)"', text),
                                   next(k for k in build.OWN_ASSETS if k.endswith("/sonarOverlay.png"))),
