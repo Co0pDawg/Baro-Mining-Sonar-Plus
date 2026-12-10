@@ -16,13 +16,20 @@ Ranges are 1.5x the installed game's own values, read at build time. Variants of
 (the wrecked nav terminals and transducer, the transducer-linked sonar monitor, the psychosis
 artifact variants) inherit the changes.
 
-Ores and plants are **not** given always-on sonar blips. You find them with the vanilla mineral
-scanner: buy the upgrade for your sub's sonar, or carry a handheld sonar. Ore and plant items are
-not overridden at all, so the mod stays clear of the Home & Harbor economy.
+Ores and plants are **not** given always-on sonar blips. You find ores with the vanilla mineral
+scanner: buy the upgrade for your sub's sonar, or carry a handheld sonar. The mineral scanner does
+not mark plants; the LuaCs Extras add a Plant Scanner for that. Ore and plant items are not
+overridden at all, so the mod stays clear of the Home & Harbor economy.
 
 Nothing else changes. Works with or without the Home & Harbor DLC.
 
-### Limits
+## Documentation
+
+The player wiki is in [docs/wiki/](docs/wiki/Home.md): [load order](docs/wiki/Load-Order.md),
+[the base mod](docs/wiki/Mining-Sonar-Plus.md), [the O'Clock Look](docs/wiki/OClock-Look.md),
+[the LuaCs Extras](docs/wiki/LuaCs-Extras.md) and [balance against vanilla](docs/wiki/Balance.md).
+
+## Limits
 
 - The legacy nav terminal and sonar monitor (`Content/Items/Legacy/legacycommand.xml`) have no
   identifier, so they cannot be overridden: they keep vanilla behaviour and the vanilla look.
