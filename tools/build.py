@@ -19,9 +19,9 @@ ARTIFACTS = ["skyholderartifact", "thermalartifact", "faradayartifact", "nasonov
 TERMINALS = ["navterminal", "shuttlenavterminal", "sonarmonitor"]
 
 # Ores and plants get no sonarsize: always-on blips let a fresh crew find everything without
-# paying for the scanner. They show through vanilla's mineral scanner instead (the
+# paying for the scanner. Ores show through vanilla's mineral scanner instead (the
 # enablemineralscanner upgrade, or the handheld sonar), and that upgrade is opened to every
-# submarine class below.
+# submarine class below. The scanner marks ores only; the LuaCs Extras' Plant Scanner marks plants.
 MINERAL_SCANNER_UPGRADE = "enablemineralscanner"
 
 # Sonars reach 1.5x their vanilla range (a <Sonar> without a range uses the game's default,
