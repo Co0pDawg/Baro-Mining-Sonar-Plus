@@ -603,7 +603,7 @@ for _, name in ipairs({ "think", "roundStart", "roundEnd", "stop" }) do
 end
 check("console command sonarextras", world.commands.sonarextras ~= nil)
 eq("one load line listing the features",
-    count_prints("loaded (v1.0.0): biomeColours on, plantScanner on, oreEchoes on, border on"), 1)
+    count_prints("loaded (v1.0.3): biomeColours on, plantScanner on, oreEchoes on, border on"), 1)
 eq("load prints nothing else", #world.printed, 1)
 for _, member in ipairs({ "blipColorGradient", "center", "signalWarningText", "GetTransducerPos()",
     "CheckResourceMarkerVisibility()", "DrawMarker()", "sonarBlips", "CheckBlipVisibility()", "screenOverlay" }) do
