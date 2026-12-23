@@ -16,7 +16,7 @@ local MOD_DIR = ... -- LuaCs passes this package's directory to each Autorun scr
 MiningSonarPlusExtras = {}
 local M = MiningSonarPlusExtras
 M.name = "[MiningSonarPlusExtras]"
-M.version = "1.0.0"
+M.version = "1.0.3"
 
 function M.Log(message)
     print(M.name .. " " .. message)

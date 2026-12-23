@@ -8,7 +8,7 @@ The in-game steps for Barotrauma 1.15.34.1. Three packages, published in this or
 | `Mining Sonar Plus O'Clock Look` | `MiningSonarPlusLook` | `oclock-look.bbcode` | `previews/oclock-look.png` |
 | `Mining Sonar Plus LuaCs Extras` | `MiningSonarPlusExtras` | `luacs-extras.bbcode` | `previews/luacs-extras.png` |
 
-All three are `modversion` 1.0.0. UI names in quotes are the game's English texts, cited as
+All three were `modversion` 1.0.0 at the first release. UI names in quotes are the game's English texts, cited as
 `EnglishVanilla.xml:<line>` (in `<Barotrauma>/Content/Texts/English/`). Names marked *(Steam)* are Steam's
 own web pages, not game texts. Steps that name no line number name a UI element only.
 
@@ -128,7 +128,7 @@ pastes the finished pages.
    be listed. Subscribe to a Hidden item on Steam only if it is missing (the owner can see Hidden items).
 3. Enable, from the top: the Extras, the Look, the base. Enable Lua For Barotrauma too.
 4. Start a round and open the console (F3). Check:
-   - the load line `[MiningSonarPlusExtras] loaded (v1.0.0): biomeColours on, plantScanner on, oreEchoes on, border on`
+   - the load line `[MiningSonarPlusExtras] loaded (v1.0.3): biomeColours on, plantScanner on, oreEchoes on, border on`
      (`border on` proves the Look's title matched);
    - the nav terminal shows the o'clock overlay, tinted to the biome;
    - the Monitors upgrades list both **Mineral Scanner** and **Plant Scanner**.
@@ -152,7 +152,9 @@ Give Mod Support Bot the three Workshop links.
    commands under "Before you start". The `steamworkshopid` stays. Check it with the table below.
 2. For a code change, bump the version in all three places to the same number: `MOD_VERSION` in
    `tools/build.py`, `modversion` in `extras/filelist.xml` and `M.version` in
-   `extras/Lua/Autorun/init.lua` (`tests/verify.py` fails if they differ).
+   `extras/Lua/Autorun/init.lua` (`tests/verify.py` fails if they differ). Keep it above every published
+   version: the published Look and Extras were at 1.0.2 while the repo still built 1.0.0, so a rebuild would
+   have lowered them. The repo is now at 1.0.3.
 3. "Mods", "Publish" tab, select the item under "Published". Check "Mod version": the game adds 1 to the last
    number when the version equals the Workshop copy's. Write a change note and press "Update"
    (`EnglishVanilla.xml:314`).

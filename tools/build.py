@@ -13,7 +13,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 MOD_NAME = "Mining Sonar Plus"
-MOD_VERSION = "1.0.0"
+MOD_VERSION = "1.0.3"
 
 ARTIFACTS = ["skyholderartifact", "thermalartifact", "faradayartifact", "nasonovartifact", "psychosisartifact"]
 TERMINALS = ["navterminal", "shuttlenavterminal", "sonarmonitor"]

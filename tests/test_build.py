@@ -604,9 +604,9 @@ class ExtrasBuildTest(GameTest):
 
     def test_extras_verify_fails_on_a_drifted_version_end_to_end(self):
         code, output = self.build_from_changed_extras(
-            "Lua/Autorun/init.lua", lambda data: data.replace(b'M.version = "1.0.0"', b'M.version = "1.0.1"'))
+            "Lua/Autorun/init.lua", lambda data: data.replace(b'M.version = "1.0.3"', b'M.version = "1.0.1"'))
         self.assertEqual(code, 1, output)
-        self.assertEqual(output.splitlines(), ["FAIL init.lua M.version is ['1.0.1'], tools/build.py has '1.0.0'",
+        self.assertEqual(output.splitlines(), ["FAIL init.lua M.version is ['1.0.1'], tools/build.py has '1.0.3'",
                                                "extras package checked, 1 failures"])
 
     def test_extras_verify_fails_without_iend(self):
@@ -653,7 +653,7 @@ class ExtrasBuildTest(GameTest):
         with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
         for old, new, message in (
-                ('M.version = "1.0.0"', 'M.version = "1.0.1"', "init.lua M.version is ['1.0.1']"),
+                ('M.version = "1.0.3"', 'M.version = "1.0.1"', "init.lua M.version is ['1.0.1']"),
                 ('local LOOK_PACKAGE = "Mining Sonar Plus O\'Clock Look"', 'local LOOK_PACKAGE = "Look"',
                  "init.lua LOOK_PACKAGE is ['Look']"),
                 ('local LOOK_PACKAGE_LEGACY = "Mining Sonar Plus: O\'Clock Look"',
